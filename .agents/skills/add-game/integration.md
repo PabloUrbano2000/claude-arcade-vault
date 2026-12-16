@@ -24,6 +24,7 @@ Consecuencia: **un juego queda integrado con su leaderboard cuando (1) su id exi
 ```ts
 interface GameModule<Action extends string = string> {
   controls: GameControl<Action>[];
+  pointer?: GamePointer; // opcional (SPEC 08): el juego lee el puntero sobre el CRT
   create(canvas: HTMLCanvasElement, callbacks: GameCallbacks): GameEngine<Action>;
 }
 interface GameEngine<Action> {
@@ -33,12 +34,14 @@ interface GameEngine<Action> {
   finish(): void;  // botón FIN: termina y dispara onGameOver
   setInput(action: Action, pressed: boolean): void;
   destroy(): void; // cancela el bucle; la instancia no se reutiliza
+  setPointer?(x: number, y: number): void; // opcional (SPEC 08): fracción del canvas, 0–1; recorta el motor
 }
 interface GameCallbacks {
   onStats(stats: { score: number; lives: number; level: number }): void; // solo cuando cambia algo
   onGameOver(finalScore: number): void;                                  // una vez por partida
 }
 interface GameControl<Action> { action; code /* KeyboardEvent.code */; keyLabel; label; touchLabel }
+interface GamePointer { keyLabel /* "RATÓN" */; touchLabel /* "DEDO" */; label /* "MOVER PALA" */ }
 ```
 
 Comportamiento del reproductor que condiciona al motor:
@@ -50,6 +53,7 @@ Comportamiento del reproductor que condiciona al motor:
 - La tecla P (por `e.key`) pausa y reanuda: ninguna acción puede usar `KeyP`. Espacio arranca la partida en `ready`; después llega al motor si es una acción.
 - Al pausar y al perder el foco suelta todas las acciones con `setInput(action, false)`.
 - Las teclas de los controles se capturan con `preventDefault()`, así que flechas y Espacio no desplazan la página.
+- Si el módulo declara `pointer`, solo durante `playing` el reproductor pasa a `setPointer()` la posición del puntero principal (ratón, lápiz o dedo) sobre el CRT. También oculta el cursor y desactiva el desplazamiento táctil sobre el CRT (`.pointer-live`), y la pantalla de inicio añade la línea del puntero. El puntero no es una acción: no se suelta al pausar. Sin `pointer`, nada de esto ocurre. Referencia: `lib/games/bloque-buster/`.
 
 ---
 
@@ -86,7 +90,7 @@ Por defecto **se adapta el juego**, no el contrato. Casos habituales:
 | Tiene un tablero que no es 4:3 (Tetris de 300×600) | Centrar el tablero en 800×600, escalado si hace falta, con paneles laterales dibujados en el canvas (siguiente pieza, líneas). Mantener la cuadrícula original (10×20). |
 | No tiene vidas | `lives: 1` durante la partida y `0` al terminar, salvo que el usuario elija otra cosa. |
 | No tiene niveles | `level: 1` fijo. |
-| Usa el ratón | Traducirlo a acciones de teclado y botones táctiles (por ejemplo, mover la paleta con ← →). |
+| Usa el ratón | Traducirlo a acciones de teclado y botones táctiles (por ejemplo, mover la paleta con ← →). Si la posición del ratón es esencial, declarar `pointer` e implementar `setPointer` (SPEC 08). |
 | Pausa con P o Escape | Se elimina: pausa el reproductor con P. |
 | Tiene pantalla de victoria | Llamar a `onGameOver(score)`; el modal muestra la puntuación. |
 | Usa sonido | Fuera de alcance (SPEC 05). |
@@ -94,7 +98,7 @@ Por defecto **se adapta el juego**, no el contrato. Casos habituales:
 | Tiene selector de nivel, tema claro/oscuro, récords locales o HUD propio | Fuera: el HUD, el tema y las puntuaciones son de la plataforma. |
 | Tiene mecánicas que dependen de dos jugadores locales | Preguntar. Por defecto, un jugador contra la CPU. |
 
-**Ampliar el contrato** solo si una mecánica esencial no se puede adaptar. En ese caso la spec incluye un paso propio que cambia `lib/games/types.ts` y el reproductor sin romper `asteroides`, con su decisión («Sí/No») y su riesgo. Ejemplos: ocultar la columna de vidas del HUD, entrada de puntero continua.
+**Ampliar el contrato** solo si una mecánica esencial no se puede adaptar. En ese caso la spec incluye un paso propio que cambia `lib/games/types.ts` y el reproductor sin romper `asteroides`, con su decisión («Sí/No») y su riesgo. Ejemplo: ocultar la columna de vidas del HUD. La entrada de puntero continua ya existe (`pointer`/`setPointer`, SPEC 08).
 
 ---
 
