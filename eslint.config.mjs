@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Reference material and browser-testing output, not app code:
+    "references/**",
+    ".playwright-mcp/**",
   ]),
 ]);
 
