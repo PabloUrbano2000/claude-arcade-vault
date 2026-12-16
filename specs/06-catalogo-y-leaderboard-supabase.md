@@ -1,6 +1,6 @@
 # SPEC 06 — Catálogo y leaderboard en Supabase
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 04, SPEC 05
 > **Fecha:** 2026-12-16
 > **Objetivo:** Mover el catálogo de juegos y las puntuaciones a Supabase, guardar ahí las partidas desde el modal de fin y mostrar el leaderboard real en la ficha del juego y en `/salon-de-la-fama`.

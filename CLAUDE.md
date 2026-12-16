@@ -6,21 +6,36 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Arcade Vault is an online platform for playing games and competing for the highest score. It is at the scaffold stage (fresh `create-next-app` output), so most of the architecture is still to be built.
+Arcade Vault is an online platform for playing arcade games and competing for the highest score. UI copy, specs and the README are in Spanish; code identifiers and comments are in English.
 
-Development follows **Spec Driven Design** using the `/spec` and `/spec-impl` skills from [Klerith/fernando-skills](https://github.com/Klerith/fernando-skills) (install with `npx skills@latest add Klerith/fernando-skills`). New features should start from a spec before implementation.
+Development follows **Spec Driven Design** using the `/spec` and `/spec-impl` skills from [Klerith/fernando-skills](https://github.com/Klerith/fernando-skills) (installed under `.agents/skills/`, locked in `skills-lock.json`). New features start from a spec in `specs/NN-slug.md` before implementation; `specs/.spec-config.yml` controls branch/commit behavior of `/spec-impl`. Read the related earlier specs before changing a feature, and keep "Fuera de alcance" items out unless a new spec covers them.
 
 ## Commands
 
 - `npm run dev` — dev server at http://localhost:3000 (Turbopack)
-- `npm run build` — production build (also type-checks)
+- `npm run build` — production build (also type-checks). Needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: the catalog is read from Supabase while prerendering.
 - `npm run start` — serve the production build
 - `npm run lint` — ESLint (flat config, `eslint-config-next` core-web-vitals + typescript)
 
-There is no test runner configured yet.
+There is no test runner. Verify UI changes in the browser (Playwright MCP is available; its output goes to the gitignored `.playwright-mcp/`). A PostToolUse hook runs `eslint --fix --max-warnings 0` on every edited `.ts/.tsx/.js` file, so lint errors block edits.
 
 ## Skills
 Usa siempre /frontend-design para los diseños.
+
+## Architecture
+
+- **Routes** (`app/`): `/` landing, `/games` library, `/juegos/[id]` game detail, `/juegos/[id]/jugar` player, `/salon-de-la-fama` leaderboard, `/about` contact form, `/api/health` Supabase health check. `/login` is linked but not built yet (auth is a future spec).
+- **Data layer**: `lib/catalog.ts` is the only place that reads Supabase for pages.
+  - `getGames` / `getGame` are `"use cache"` + `cacheLife("hours")` and use `createPublicClient()` (no cookies, allowed inside `"use cache"`).
+  - `getGameStats` / `getLeaderboard` are dynamic (`await connection()`) and use the cookie-based server client, so pages must render them inside `<Suspense>`.
+  - Errors are logged server-side and rethrown with a generic Spanish message; never surface Supabase's message to the UI. Routes have `error.tsx` boundaries with "REINTENTAR".
+- **Supabase clients** (`lib/supabase/`): `server.ts` (per request, cookies), `client.ts` (browser), `public.ts` (no session, for cached reads), `env.ts` (reads env lazily, by literal name). `database.types.ts` is generated: regenerate it with the Supabase MCP after any migration, don't hand-edit.
+- **Database** (`supabase/migrations/`): tables `games` and `scores`, views `leaderboard` (best score per name per game) and `game_stats`, RLS (public read, insert only with `user_id is null`). CHECK constraints mirror the Zod schemas (`lib/score-schema.ts`); change both together. Migrations are applied to the remote project through the Supabase MCP (`.mcp.json`).
+- **Mutations** are Server Actions that validate with Zod and never throw, returning a typed result instead: `app/juegos/[id]/jugar/actions.ts` (`saveScore`) and `app/about/actions.ts` (`sendContactMessage`, Resend, with honeypot).
+- **Games** (`lib/games/`): each game is a framework-agnostic `GameModule` (canvas engine + control list, contract in `lib/games/types.ts`). `components/player/` owns keyboard/touch input, HUD and the game-over modal. Register playable games in `lib/games/registry.ts`; ids not registered show `ComingSoon`. Only `asteroides` is playable. To add one, port it from `references/started-games/`, add it to the registry, and make sure its id exists in the `games` table.
+- **Session** is simulated (`lib/session.ts`, `localStorage` key `av_user`, exposed via `components/session-provider.tsx`). Scores are saved with a free-form player name.
+- **Still simulated**: `lib/home-data.ts` (landing stats, recent scores, top players).
+- **References** (`references/`): `templates/` holds the JSX/CSS design source the screens were ported from (match it for visual fidelity); `started-games/` holds the standalone games to port. Not part of the app build.
 
 ## Stack and conventions
 
@@ -29,6 +44,8 @@ Usa siempre /frontend-design para los diseños.
   - `cacheComponents: true`: Cache Components model (`"use cache"`, dynamic data behind `<Suspense>`). See `01-app/01-getting-started/08-caching.md` and `02-guides/migrating-to-cache-components.md` in the Next docs.
   - `partialPrefetching: true`: see `02-guides/optimizing-prefetching.md`.
   - `experimental.agentFeedback: true`: see `02-guides/ai-agents.md`.
-- **Tailwind CSS v4**, loaded through a Turbopack rule (`@tailwindcss/turbopack` loader on `*.css`), not PostCSS. There is no `tailwind.config`. Theme tokens are declared in `app/globals.css` via `@theme inline` and CSS variables (light/dark via `prefers-color-scheme`).
+- **Tailwind CSS v4**, loaded through a Turbopack rule (`@tailwindcss/turbopack` loader on `*.css`), not PostCSS. There is no `tailwind.config`. The retro neon theme (dark only) lives in `app/globals.css`: CSS variables in `:root` exposed as utilities via `@theme inline` (`bg-bg-2`, `text-cyan`, `font-pixel`…), plus the `av-*` component classes ported from the templates.
+- Fonts come from `next/font/google` in `app/layout.tsx` (Press Start 2P, JetBrains Mono, Courier Prime).
+- Secrets (`RESEND_API_KEY`, `SUPABASE_DB_PASSWORD`) are server-only; only the Supabase URL and publishable key may be `NEXT_PUBLIC_`. See `.env.example`.
 - Import alias `@/*` maps to the repo root.
-- Route typing helpers such as `LayoutProps<"/">` are globally available (generated types in `.next/types`).
+- Route typing helpers such as `LayoutProps<"/">` and `PageProps<"/juegos/[id]">` are globally available (generated types in `.next/types`).

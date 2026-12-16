@@ -1,16 +1,90 @@
-## Arcade Vault
+# Arcade Vault
 
-Es una plataforma para jugar online y competir por la mayor cantidad de puntos.
+Plataforma para jugar clásicos arcade en el navegador y competir por la mayor puntuación.
 
-## Usa Spec Driven Design
+## Estado actual
 
-Basado en /spec y /spec-impl
+| Ruta | Qué hay |
+| --- | --- |
+| `/` | Landing (hero, juegos destacados, features). Las secciones «Últimas puntuaciones» y «Top jugadores» siguen simuladas. |
+| `/games` | Biblioteca con filtro por categoría y mejor puntuación real de cada juego. |
+| `/juegos/[id]` | Ficha del juego: mejor global, partidas y top 10 reales desde Supabase. |
+| `/juegos/[id]/jugar` | Reproductor. **Asteroides** es jugable (teclado y controles táctiles); el resto muestra «PRÓXIMAMENTE». Al terminar, la puntuación se guarda en Supabase. |
+| `/salon-de-la-fama` | Leaderboard por juego con podio y top 12. |
+| `/about` | Página About con formulario de contacto que envía un correo real con Resend. |
+| `/api/health` | Comprueba la conexión con Supabase (`200 ok` / `503 error`). |
 
-Siguiendo las buenas practicas recomendadas aquí:
-https://github.com/Klerith/fernando-skills
+Todavía no hay autenticación: la sesión es simulada en `localStorage` y las puntuaciones se guardan con un nombre libre.
 
-## Skills usadas
+## Stack
+
+- [Next.js 16](https://nextjs.org) (App Router, Cache Components) + React 19 + TypeScript
+- Tailwind CSS v4 (vía loader de Turbopack, sin `tailwind.config`)
+- [Supabase](https://supabase.com) — catálogo de juegos y puntuaciones (Postgres + RLS)
+- [Resend](https://resend.com) — envío del formulario de contacto
+- [Zod](https://zod.dev) — validación en las Server Actions
+
+## Puesta en marcha
+
+```bash
+npm install
+cp .env.example .env.local   # y completa los valores
+npm run dev                  # http://localhost:3000
+```
+
+### Variables de entorno
+
+| Variable | Uso |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | URL del proyecto de Supabase. **Obligatoria también para `npm run build`**: el catálogo se lee al prerenderizar. |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Clave pública (`sb_publishable_...`). Nunca pongas aquí una clave secreta. |
+| `RESEND_API_KEY` | API key de Resend (solo servidor). |
+| `CONTACT_TO_EMAIL` | Buzón que recibe los mensajes de contacto. |
+| `CONTACT_FROM_EMAIL` | Opcional. Por defecto `Arcade Vault <onboarding@resend.dev>`. |
+| `SUPABASE_DB_PASSWORD` | Solo para herramientas; la app no la usa. |
+
+### Base de datos
+
+El esquema está en `supabase/migrations/` (tablas `games` y `scores`, vistas `leaderboard` y `game_stats`, políticas RLS y los 8 juegos iniciales). Aplícalo en tu proyecto de Supabase antes de arrancar la app.
+
+## Scripts
+
+| Comando | Descripción |
+| --- | --- |
+| `npm run dev` | Servidor de desarrollo con Turbopack |
+| `npm run build` | Build de producción (incluye type-check) |
+| `npm run start` | Sirve el build de producción |
+| `npm run lint` | ESLint |
+
+## Estructura
+
+```
+app/                 Rutas (App Router) y Server Actions
+components/          Componentes de UI (player/, home/, about/)
+lib/
+  catalog.ts         Lecturas de Supabase (catálogo, estadísticas, leaderboard)
+  games/             Motores de juego y registro de juegos jugables
+  supabase/          Clientes de servidor, navegador y público + tipos generados
+specs/               Specs de cada funcionalidad (Spec Driven Design)
+supabase/migrations/ Migraciones SQL
+references/          Plantillas de diseño y juegos de partida (solo referencia)
+```
+
+## Spec Driven Design
+
+Cada funcionalidad empieza con una spec en `specs/` antes de implementarse, usando las skills `/spec` y `/spec-impl` de [Klerith/fernando-skills](https://github.com/Klerith/fernando-skills):
 
 ```bash
 npx skills@latest add Klerith/fernando-skills
 ```
+
+| Spec | Tema |
+| --- | --- |
+| 01 | MVP visual de las pantallas |
+| 02 | Landing y biblioteca en `/games` |
+| 03 | About y contacto con Resend |
+| 04 | Conexión con Supabase |
+| 05 | Asteroides jugable |
+| 06 | Catálogo y leaderboard en Supabase |
+
+Los diseños siguen la skill `/frontend-design`.
