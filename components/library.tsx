@@ -2,18 +2,24 @@
 
 import { useMemo, useState } from "react";
 import { GameCard } from "@/components/game-card";
-import { CATS, GAMES, type CategoryFilter } from "@/lib/data";
+import { CATS, type CategoryFilter, type Game, type GameStats } from "@/lib/data";
 
-export function Library() {
+interface LibraryProps {
+  games: Game[];
+  /** Streams from the server (getGameStats). A game without scores has no entry. */
+  stats: Promise<Record<string, GameStats>>;
+}
+
+export function Library({ games, stats }: LibraryProps) {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<CategoryFilter>("TODOS");
 
   const filtered = useMemo(
     () =>
-      GAMES.filter(
+      games.filter(
         (g) => (cat === "TODOS" || g.cat === cat) && g.title.toLowerCase().includes(q.toLowerCase()),
       ),
-    [q, cat],
+    [games, q, cat],
   );
 
   return (
@@ -34,7 +40,7 @@ export function Library() {
 
       <div className="av-grid">
         {filtered.map((g) => (
-          <GameCard key={g.id} game={g} />
+          <GameCard key={g.id} game={g} stats={stats} />
         ))}
         {filtered.length === 0 && (
           <div style={{ gridColumn: "1 / -1", textAlign: "center", padding: 80, color: "var(--ink-faint)" }}>

@@ -1,10 +1,21 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef } from "react";
-import type { Game } from "@/lib/data";
+import { Suspense, use, useRef } from "react";
+import type { Game, GameStats } from "@/lib/data";
 
-export function GameCard({ game }: { game: Game }) {
+/** Reads the streamed stats; suspends until they arrive. */
+function BestScore({ id, stats }: { id: string; stats: Promise<Record<string, GameStats>> }) {
+  const s = use(stats)[id];
+  return <>{s && s.plays > 0 ? s.best.toLocaleString("es-ES") : "—"}</>;
+}
+
+interface GameCardProps {
+  game: Game;
+  stats: Promise<Record<string, GameStats>>;
+}
+
+export function GameCard({ game, stats }: GameCardProps) {
   const router = useRouter();
   const tiltRef = useRef<HTMLDivElement>(null);
   const href = `/juegos/${game.id}`;
@@ -36,7 +47,11 @@ export function GameCard({ game }: { game: Game }) {
         <div className="row">
           <div className="score-badge">
             <span>MEJOR PUNTUACIÓN</span>
-            <b>{game.best.toLocaleString("es-ES")}</b>
+            <b>
+              <Suspense fallback="···">
+                <BestScore id={game.id} stats={stats} />
+              </Suspense>
+            </b>
           </div>
           <button
             className={"btn " + btnColor}
