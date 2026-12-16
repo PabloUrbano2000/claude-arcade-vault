@@ -1,6 +1,6 @@
 # SPEC 07 — CASCADA, segundo juego jugable
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 05, SPEC 06
 > **Fecha:** 2026-12-16
 > **Objetivo:** Portar el juego de piezas de `references/started-games/03-tetris/` como CASCADA, jugable en `/juegos/caida/jugar` y con sus puntuaciones en el leaderboard.
@@ -188,61 +188,61 @@ Los pasos van marcados con su bloque. Los dos bloques son obligatorios.
 
 **Catálogo y rutas**
 
-- [ ] `npm run build` y `npm run lint` terminan sin errores.
-- [ ] `/juegos/caida/jugar` muestra el reproductor y no PRÓXIMAMENTE.
-- [ ] `/games` sigue mostrando 8 tarjetas en el orden de `position`, con CASCADA en la segunda.
-- [ ] «Caída» no aparece en ninguna pantalla. La ficha, la tarjeta, la pestaña del Salón y el inicio dicen CASCADA o «Cascada».
-- [ ] La ficha de CASCADA conserva sus textos, su categoría PUZZLE y la portada `cover-tetro`.
+- [x] `npm run build` y `npm run lint` terminan sin errores.
+- [x] `/juegos/caida/jugar` muestra el reproductor y no PRÓXIMAMENTE.
+- [x] `/games` sigue mostrando 8 tarjetas en el orden de `position`, con CASCADA en la segunda.
+- [x] «Caída» no aparece en ninguna pantalla. La ficha, la tarjeta, la pestaña del Salón y el inicio dicen CASCADA o «Cascada».
+- [x] La ficha de CASCADA conserva sus textos, su categoría PUZZLE y la portada `cover-tetro`.
 
 **Partida**
 
-- [ ] Al entrar aparecen los 5 controles y la partida no avanza hasta pulsar Espacio, hacer clic o tocar el CRT.
-- [ ] Ninguna tecla del juego desplaza la página durante la partida.
-- [ ] El tablero de 10×20 está centrado, con SIGUIENTE a la izquierda y LÍNEAS a la derecha.
-- [ ] SIGUIENTE muestra la pieza que aparece a continuación.
-- [ ] ← y → mueven la pieza una columna. Mantenidas 170 ms, la mueven una columna cada 50 ms. Nunca atraviesa las paredes ni los bloques.
-- [ ] ↑ rota la pieza en sentido horario una vez por pulsación. Pegada a la pared, se desplaza hasta 2 columnas para poder rotar, y si no cabe no rota.
-- [ ] ↓ baja la pieza una fila y suma 1 punto. Mantenida, baja una fila cada 50 ms.
-- [ ] Espacio deja caer la pieza hasta el fondo, suma 2 puntos por fila recorrida y la fija.
-- [ ] La pieza fantasma marca dónde caerá la pieza actual.
-- [ ] Con el nivel 01, limpiar 1, 2, 3 o 4 líneas a la vez suma 100, 300, 500 u 800 puntos. Con el nivel 02 suma el doble.
-- [ ] Al llegar a 10 líneas, el HUD pasa a NIVEL 02 y la pieza cae cada 910 ms en vez de cada 1000 ms.
-- [ ] La tuerca aparece entre las piezas y se dibuja en `#e6e9ff`.
-- [ ] Las piezas I, O, T y S son cyan, amarilla, magenta y verde.
-- [ ] Durante la partida el HUD muestra un ♥.
-- [ ] Puntos, vidas y nivel solo se ven en el HUD, no en el canvas.
-- [ ] No se escribe la clave `tetris-theme` en `localStorage`.
+- [x] Al entrar aparecen los 5 controles y la partida no avanza hasta pulsar Espacio, hacer clic o tocar el CRT.
+- [x] Ninguna tecla del juego desplaza la página durante la partida.
+- [x] El tablero de 10×20 está centrado, con SIGUIENTE a la izquierda y LÍNEAS a la derecha.
+- [x] SIGUIENTE muestra la pieza que aparece a continuación.
+- [x] ← y → mueven la pieza una columna. Mantenidas 170 ms, la mueven una columna cada 50 ms. Nunca atraviesa las paredes ni los bloques.
+- [x] ↑ rota la pieza en sentido horario una vez por pulsación. Pegada a la pared, se desplaza hasta 2 columnas para poder rotar, y si no cabe no rota.
+- [x] ↓ baja la pieza una fila y suma 1 punto. Mantenida, baja una fila cada 50 ms.
+- [x] Espacio deja caer la pieza hasta el fondo, suma 2 puntos por fila recorrida y la fija.
+- [x] La pieza fantasma marca dónde caerá la pieza actual.
+- [x] Con el nivel 01, limpiar 1, 2, 3 o 4 líneas a la vez suma 100, 300, 500 u 800 puntos. Con el nivel 02 suma el doble.
+- [x] Al llegar a 10 líneas, el HUD pasa a NIVEL 02 y la pieza cae cada 910 ms en vez de cada 1000 ms.
+- [x] La tuerca aparece entre las piezas y se dibuja en `#e6e9ff`.
+- [x] Las piezas I, O, T y S son cyan, amarilla, magenta y verde.
+- [x] Durante la partida el HUD muestra un ♥.
+- [x] Puntos, vidas y nivel solo se ven en el HUD, no en el canvas.
+- [x] No se escribe la clave `tetris-theme` en `localStorage`.
 
 **Pausa y salida**
 
-- [ ] P congela la partida y muestra «EN PAUSA». P o REANUDAR la continúan.
-- [ ] Cambiar de pestaña o de ventana pausa la partida, y volver no la reanuda sola.
-- [ ] Tras 30 segundos en pausa, la pieza continúa desde la misma posición.
-- [ ] Mantener ← al pausar no deja la pieza moviéndose al reanudar.
-- [ ] Entrar y salir 5 veces no acelera el juego ni deja errores en consola.
+- [x] P congela la partida y muestra «EN PAUSA». P o REANUDAR la continúan.
+- [x] Cambiar de pestaña o de ventana pausa la partida, y volver no la reanuda sola.
+- [x] Tras 30 segundos en pausa, la pieza continúa desde la misma posición.
+- [x] Mantener ← al pausar no deja la pieza moviéndose al reanudar.
+- [x] Entrar y salir 5 veces no acelera el juego ni deja errores en consola.
 
 **Fin de partida**
 
-- [ ] Cuando la pieza nueva choca al aparecer, se abre el modal con la puntuación del HUD y el HUD muestra «—» en vidas. FIN hace lo mismo con los puntos actuales.
-- [ ] JUGAR DE NUEVO empieza otra partida con el tablero vacío, 0 puntos, un ♥ y nivel 01.
+- [x] Cuando la pieza nueva choca al aparecer, se abre el modal con la puntuación del HUD y el HUD muestra «—» en vidas. FIN hace lo mismo con los puntos actuales.
+- [x] JUGAR DE NUEVO empieza otra partida con el tablero vacío, 0 puntos, un ♥ y nivel 01.
 
 **Tablero de puntuaciones**
 
-- [ ] `public.games` tiene la fila `caida` con `title = 'CASCADA'`, categoría `PUZZLE`, color `magenta` y portada `cover-tetro`.
-- [ ] Sin puntuaciones, `/juegos/caida` muestra «SÉ EL PRIMERO» y «—» en «Mejor global» y «Partidas», y su tarjeta de `/games` muestra «—».
-- [ ] GUARDAR PUNTUACIÓN inserta exactamente una fila en `scores` con `game_id = 'caida'` y `user_id` nulo, y muestra «▸ PUNTUACIÓN GUARDADA_».
-- [ ] La puntuación guardada aparece sin recompilar en la tabla de `/juegos/caida`, en «Mejor global», en «Partidas» y en la tarjeta de `/games`.
-- [ ] `/salon-de-la-fama?juego=caida` abre la pestaña CASCADA con la puntuación en el podio y en la tabla.
-- [ ] Con 12 puntuaciones guardadas, la ficha muestra 10 filas y el Salón 12, de mayor a menor.
-- [ ] El mismo nombre con dos marcas aparece una sola vez, con la más alta.
-- [ ] Al terminar, no quedan filas de prueba de `caida` en `scores`.
+- [x] `public.games` tiene la fila `caida` con `title = 'CASCADA'`, categoría `PUZZLE`, color `magenta` y portada `cover-tetro`.
+- [x] Sin puntuaciones, `/juegos/caida` muestra «SÉ EL PRIMERO» y «—» en «Mejor global» y «Partidas», y su tarjeta de `/games` muestra «—».
+- [x] GUARDAR PUNTUACIÓN inserta exactamente una fila en `scores` con `game_id = 'caida'` y `user_id` nulo, y muestra «▸ PUNTUACIÓN GUARDADA_».
+- [x] La puntuación guardada aparece sin recompilar en la tabla de `/juegos/caida`, en «Mejor global», en «Partidas» y en la tarjeta de `/games`.
+- [x] `/salon-de-la-fama?juego=caida` abre la pestaña CASCADA con la puntuación en el podio y en la tabla.
+- [x] Con 12 puntuaciones guardadas, la ficha muestra 10 filas y el Salón 12, de mayor a menor.
+- [x] El mismo nombre con dos marcas aparece una sola vez, con la más alta.
+- [x] Al terminar, no quedan filas de prueba de `caida` en `scores`.
 
 **Móvil**
 
-- [ ] Con emulación táctil aparecen 5 botones bajo el CRT. Con ratón no aparecen.
-- [ ] Mantener ◀ o ▶ repite el movimiento igual que con el teclado.
-- [ ] Se puede mantener ▼ y pulsar ◀ al mismo tiempo con dos dedos.
-- [ ] A 375 px no hay desplazamiento horizontal, los 5 botones caben en una fila y el CRT mantiene la proporción 4:3.
+- [x] Con emulación táctil aparecen 5 botones bajo el CRT. Con ratón no aparecen.
+- [x] Mantener ◀ o ▶ repite el movimiento igual que con el teclado.
+- [x] Se puede mantener ▼ y pulsar ◀ al mismo tiempo con dos dedos.
+- [x] A 375 px no hay desplazamiento horizontal, los 5 botones caben en una fila y el CRT mantiene la proporción 4:3.
 
 ---
 
