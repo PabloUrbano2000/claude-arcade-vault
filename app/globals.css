@@ -623,6 +623,22 @@
   .lb-row.top1 .rk, .lb-row.top1 .sc { color: var(--gold); text-shadow: 0 0 6px rgba(255,207,58,0.6); }
   .lb-row.top2 .rk, .lb-row.top2 .sc { color: var(--silver); text-shadow: 0 0 6px rgba(199,208,224,0.5); }
   .lb-row.top3 .rk, .lb-row.top3 .sc { color: var(--bronze); text-shadow: 0 0 6px rgba(217,122,58,0.5); }
+  .lb-date { font-size: 10px; color: var(--ink-faint); letter-spacing: 0.1em; }
+  .lb-row.loading .rk, .lb-row.loading .pl, .lb-row.loading .sc { color: var(--ink-faint); text-shadow: none; }
+
+  /* Empty leaderboard: the free #01 slot waits for initials (SPEC 06) */
+  .lb-empty { padding: 22px 16px 24px; text-align: center; }
+  .lb-empty-slot {
+    display: grid; grid-template-columns: 36px 1fr 110px; gap: 10px; align-items: center;
+    padding: 10px 12px; margin-bottom: 22px;
+    border: 1px dashed rgba(245,255,0,0.45);
+    font-family: var(--pixel); font-size: 12px; text-align: left;
+    color: var(--yellow); text-shadow: 0 0 6px rgba(245,255,0,0.5);
+  }
+  .lb-empty-slot .sc { text-align: right; }
+  .lb-empty-name { letter-spacing: 0.3em; }
+  .lb-empty-title { margin: 0; font-size: 13px; color: var(--yellow); text-shadow: 0 0 8px rgba(245,255,0,0.5); letter-spacing: 0.12em; }
+  .lb-empty-text { color: var(--ink-dim); font-size: 13px; line-height: 1.6; max-width: 32ch; margin: 10px auto 18px; }
 
   /* ===== player ===== */
   .av-player {
@@ -901,7 +917,7 @@
     margin-bottom: 24px;
     align-items: end;
   }
-  @media (max-width: 720px) { .podium { grid-template-columns: 1fr; } }
+  @media (max-width: 720px) { .podium { grid-template-columns: 1fr; } .podium-slot.gold { order: -1; } }
   .podium-slot {
     position: relative;
     border: 1px solid var(--line);
@@ -922,6 +938,14 @@
   .podium-slot .name { font-family: var(--pixel); font-size: 12px; margin-top: 8px; letter-spacing: 0.06em; }
   .podium-slot .score { font-family: var(--pixel); font-size: 16px; color: var(--cyan); margin-top: 8px; text-shadow: 0 0 8px rgba(0,245,255,0.5); }
   .podium-slot .date { font-family: var(--mono); font-size: 11px; color: var(--ink-faint); margin-top: 6px; letter-spacing: 0.12em; }
+  .podium-champion { font-size: 9px; color: var(--gold); letter-spacing: 0.18em; }
+  .podium-slot.gold .rank-num { font-size: 36px; margin-top: 4px; }
+  .podium-slot.gold .score { font-size: 20px; }
+  /* Free podium place (SPEC 06): the frame stays, the glow goes out. */
+  .podium-slot.empty { border-style: dashed; box-shadow: none; }
+  .podium-slot.empty .rank-num { opacity: 0.45; text-shadow: none; }
+  .podium-slot.empty .name { color: var(--ink-faint); }
+  .hall-loading { border: 1px solid var(--line); background: var(--bg-2); padding: 48px 16px; text-align: center; font-size: 10px; color: var(--ink-faint); letter-spacing: 0.16em; }
 
   .hall-table {
     border: 1px solid var(--line);
@@ -962,7 +986,9 @@
   }
 
   @media (max-width: 720px) {
-    .hall-table .th, .hall-table .tr { grid-template-columns: 50px 1fr 90px 90px; font-size: 12px; padding: 10px 12px; }
+    .hall-table .th, .hall-table .tr { grid-template-columns: 40px minmax(0, 1fr) 88px 80px; gap: 6px; font-size: 12px; padding: 10px 12px; }
+    .hall-table .th { font-size: 7px; letter-spacing: 0.1em; }
+    .hall-table .tr .pl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .av-grid { padding: 0 16px; }
     .av-hero { padding: 36px 16px 16px; }
     .av-filters { padding: 0 16px; }
@@ -1020,6 +1046,36 @@
   .av-404-led::before { background: var(--magenta) !important; box-shadow: 0 0 6px var(--magenta) !important; animation: blink 1.2s steps(1) infinite; }
   .av-404-title { font-size: clamp(16px, 4vw, 24px); line-height: 1.5; margin: 40px 0 14px; }
   .av-404-text { color: var(--ink-dim); max-width: 44ch; line-height: 1.7; margin: 0 0 28px; }
+
+  /* Data error — the cabinet is out of order (SPEC 06). Shares the 404 layout. */
+  .av-fault-tv { width: min(100%, 380px); padding: 18px; }
+  .av-fault-hold {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, transparent 0 40%, rgba(0,245,255,0.10) 46%, rgba(255,255,255,0.16) 50%, rgba(0,245,255,0.10) 54%, transparent 60% 100%);
+    background-size: 100% 200%;
+    animation: av-vhold 3.2s linear infinite;
+  }
+  @keyframes av-vhold { from { background-position: 0 0; } to { background-position: 0 -200%; } }
+  .av-fault-tape {
+    position: absolute; left: -12%; right: -12%; top: 50%;
+    transform: translateY(-50%) rotate(-9deg);
+    padding: 10px 0;
+    background: var(--yellow);
+    color: #000;
+    font-family: var(--pixel);
+    font-size: clamp(10px, 3.4vw, 13px);
+    letter-spacing: 0.12em;
+    text-align: center;
+    box-shadow: 0 0 18px rgba(245,255,0,0.45), 0 6px 0 rgba(0,0,0,0.35);
+  }
+  .av-fault-tape::before, .av-fault-tape::after {
+    content: ""; position: absolute; left: 0; right: 0; height: 5px;
+    background: repeating-linear-gradient(-45deg, #000 0 8px, transparent 8px 16px);
+  }
+  .av-fault-tape::before { top: 0; }
+  .av-fault-tape::after { bottom: 0; }
+  .crt-bottom .av-fault-led::before { background: var(--magenta); box-shadow: 0 0 6px var(--magenta); }
+  .av-fault-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 
   /* Coming soon — the game's own cover idling on the CRT (SPEC 05) */
   .av-soon {
@@ -1083,6 +1139,10 @@
     .av-player .crt-bottom span:not(.led) { display: none; }
   }
   .modal .input-row input { min-width: 0; text-transform: uppercase; }
+  /* Save flow states (SPEC 06) */
+  .modal .input-row input:disabled { color: var(--ink-dim); cursor: not-allowed; }
+  .modal .input-row .btn:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; transform: none; }
+  .toast-saved.toast-error { color: var(--magenta); text-shadow: 0 0 8px var(--magenta); }
   @media (max-width: 480px) {
     .modal { padding: 28px 20px; }
     .modal .input-row { flex-direction: column; }
