@@ -210,6 +210,13 @@
     .av-nav .coin-counter { display: none; }
     .av-nav .hamburger { display: inline-flex; }
   }
+  /* Phones: logo, session button and menu fit without horizontal scroll */
+  @media (max-width: 480px) {
+    .av-nav { gap: 10px; }
+    .av-nav .logo-mark { flex: none; }
+    .av-nav .auth-btn { margin-left: 0; padding: 12px 14px; }
+    .av-nav .hamburger { padding: 12px 16px; }
+  }
 
   .av-mobile-panel {
     position: fixed;
@@ -504,8 +511,8 @@
     filter: drop-shadow(0 0 6px rgba(0,255,136,0.6));
   }
 
-  .cover-rocas { background: radial-gradient(circle at 50% 50%, #0a0a30, #000); }
-  .cover-rocas::after {
+  .cover-asteroides { background: radial-gradient(circle at 50% 50%, #0a0a30, #000); }
+  .cover-asteroides::after {
     content: "";
     position: absolute; inset: 0;
     background:
@@ -516,7 +523,7 @@
       radial-gradient(circle at 12% 70%, var(--cyan) 0 2px, transparent 3px),
       radial-gradient(circle at 60% 20%, var(--cyan) 0 2px, transparent 3px);
   }
-  .cover-rocas::before {
+  .cover-asteroides::before {
     content: "▲";
     position: absolute; left: 48%; top: 44%;
     color: var(--yellow); font-size: 22px;
@@ -1013,6 +1020,75 @@
   .av-404-led::before { background: var(--magenta) !important; box-shadow: 0 0 6px var(--magenta) !important; animation: blink 1.2s steps(1) infinite; }
   .av-404-title { font-size: clamp(16px, 4vw, 24px); line-height: 1.5; margin: 40px 0 14px; }
   .av-404-text { color: var(--ink-dim); max-width: 44ch; line-height: 1.7; margin: 0 0 28px; }
+
+  /* Coming soon — the game's own cover idling on the CRT (SPEC 05) */
+  .av-soon {
+    max-width: 688px;
+    margin: 48px auto 72px;
+    padding: 0 24px;
+    text-align: center;
+  }
+  .av-soon-cover { opacity: 0.35; }
+  .av-soon-content { padding: 16px; background: radial-gradient(closest-side, rgba(0,0,0,0.75), transparent); }
+  .av-soon-title { margin: 0; font-size: clamp(18px, 5.5vw, 34px); line-height: 1.4; }
+  .av-soon-status { font-size: clamp(10px, 2.8vw, 14px); letter-spacing: 0.2em; margin-top: 18px; }
+  .crt-bottom .av-soon-led::before { background: var(--yellow); box-shadow: 0 0 6px var(--yellow); animation: blink 1.6s steps(1) infinite; }
+  .av-soon-text { color: var(--ink-dim); max-width: 46ch; line-height: 1.7; margin: 36px auto 24px; }
+  .av-soon-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+  /* Player — additions to the template (SPEC 05) */
+  /* The 4:3 screen and its HUD must fit in the window: the page cannot be scrolled mid-run.
+     290px = nav + HUD + CRT frame and margins. */
+  .av-player { --crt-w: clamp(440px, calc((100dvh - 290px) * 4 / 3 + 48px), 1052px); }
+  .av-player .crt { max-width: var(--crt-w); margin: 0 auto; }
+  .player-hud { max-width: max(var(--crt-w), 800px); margin-left: auto; margin-right: auto; }
+  .hud-stats { display: flex; gap: 12px 24px; flex-wrap: wrap; }
+  .hud-actions .btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; transform: none; }
+  .crt-screen:focus, .modal:focus { outline: none; }
+  .player-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .player-overlay { z-index: 5; background: rgba(0,0,0,0.6); padding: 12px; }
+  .player-overlay-title { font-size: clamp(14px, 4vw, 22px); }
+  .player-overlay-hint { font-size: 11px; color: var(--ink-dim); margin-top: 10px; letter-spacing: 0.16em; }
+  .player-start { cursor: pointer; }
+  .player-controls { margin: 0 0 clamp(12px, 4vw, 36px); display: grid; gap: clamp(4px, 1vw, 12px); font-family: var(--mono); font-size: clamp(10px, 1.8vw, 14px); text-align: left; }
+  .player-controls > div { display: grid; grid-template-columns: 8ch auto; gap: 16px; align-items: baseline; }
+  .player-controls dt { color: var(--cyan); text-align: right; }
+  .player-controls dd { margin: 0; color: var(--ink); letter-spacing: 0.08em; }
+  .player-start-btn { background: none; border: 0; padding: 4px; cursor: pointer; font-size: clamp(11px, 3vw, 18px); line-height: 1.5; }
+  /* Touch: buttons under the CRT, and the key list shows their symbols instead of keys */
+  .touch-controls, .only-touch { display: none; }
+  @media (pointer: coarse) {
+    .touch-controls { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; max-width: var(--crt-w); margin: 18px auto 0; }
+    .only-touch { display: inline; }
+    .player-controls .only-keyboard { display: none; }
+  }
+  .touch-btn {
+    height: 64px;
+    font-family: system-ui, sans-serif; font-size: 32px; line-height: 1;
+    color: var(--cyan); background: var(--bg-2); border: 1px solid var(--cyan);
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .touch-btn.held { color: var(--bg); background: var(--cyan); box-shadow: 0 0 18px rgba(0,245,255,0.6); }
+  .touch-btn:disabled { color: var(--ink-faint); border-color: var(--ink-faint); }
+
+  /* Phones: HUD, screen and touch buttons must be visible at the same time */
+  @media (max-width: 480px) {
+    .av-player { margin-top: 16px; }
+    .player-hud { padding: 10px 12px; gap: 10px; margin-bottom: 16px; }
+    .hud-stats { gap: 8px 14px; }
+    .hud-stat .v { font-size: 11px; }
+    .hud-actions .btn { padding: 10px 14px; }
+    .av-player .crt { padding: 14px; }
+    .av-player .crt-bottom span:not(.led) { display: none; }
+  }
+  .modal .input-row input { min-width: 0; text-transform: uppercase; }
+  @media (max-width: 480px) {
+    .modal { padding: 28px 20px; }
+    .modal .input-row { flex-direction: column; }
+    .modal .input-row input { flex: none; }
+  }
+  .player-start-btn:focus-visible { outline: 1px dashed var(--yellow); outline-offset: 6px; }
 
   /* ===== HOME PAGE ===== */
   .home { position: relative; }
