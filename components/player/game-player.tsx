@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { GameOverModal } from "@/components/player/game-over-modal";
 import { TouchControls } from "@/components/player/touch-controls";
 import { useSession } from "@/components/session-provider";
@@ -128,6 +128,15 @@ export function GamePlayer({ game }: { game: Game }) {
 
   const inRun = phase === "playing" || phase === "paused";
 
+  // Pointer input (SPEC 08): only for games that declare it, and only while playing.
+  const pointerLive = phase === "playing" && gameModule?.pointer !== undefined;
+  const onPointer = (e: PointerEvent<HTMLDivElement>) => {
+    const canvas = canvasRef.current;
+    if (!e.isPrimary || !canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    engineRef.current?.setPointer?.((e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height);
+  };
+
   return (
     <div className="av-player fade-in">
       <h1 className="sr-only">{game.title}</h1>
@@ -166,7 +175,13 @@ export function GamePlayer({ game }: { game: Game }) {
       </div>
 
       <div className="crt" inert={phase === "over"}>
-        <div className="crt-screen" ref={screenRef} tabIndex={-1}>
+        <div
+          className={"crt-screen" + (pointerLive ? " pointer-live" : "")}
+          ref={screenRef}
+          tabIndex={-1}
+          onPointerDown={pointerLive ? onPointer : undefined}
+          onPointerMove={pointerLive ? onPointer : undefined}
+        >
           <canvas ref={canvasRef} className="player-canvas" role="img" aria-label={`Pantalla de ${game.title}`} />
 
           {phase === "ready" && (
@@ -182,6 +197,15 @@ export function GamePlayer({ game }: { game: Game }) {
                       <dd>{c.label}</dd>
                     </div>
                   ))}
+                  {gameModule?.pointer && (
+                    <div>
+                      <dt>
+                        <span className="only-keyboard">{gameModule.pointer.keyLabel}</span>
+                        <span className="only-touch">{gameModule.pointer.touchLabel}</span>
+                      </dt>
+                      <dd>{gameModule.pointer.label}</dd>
+                    </div>
+                  )}
                   <div className="only-keyboard">
                     <dt>P</dt>
                     <dd>PAUSA</dd>

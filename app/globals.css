@@ -1106,6 +1106,8 @@
   .player-overlay-title { font-size: clamp(14px, 4vw, 22px); }
   .player-overlay-hint { font-size: 11px; color: var(--ink-dim); margin-top: 10px; letter-spacing: 0.16em; }
   .player-start { cursor: pointer; }
+  /* Games that read the pointer (SPEC 08): dragging moves the game, not the page */
+  .crt-screen.pointer-live { touch-action: none; cursor: none; }
   .player-controls { margin: 0 0 clamp(12px, 4vw, 36px); display: grid; gap: clamp(4px, 1vw, 12px); font-family: var(--mono); font-size: clamp(10px, 1.8vw, 14px); text-align: left; }
   .player-controls > div { display: grid; grid-template-columns: 8ch auto; gap: 16px; align-items: baseline; }
   .player-controls dt { color: var(--cyan); text-align: right; }
