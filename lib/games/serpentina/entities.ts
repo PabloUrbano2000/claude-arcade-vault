@@ -1,7 +1,10 @@
 /**
  * SERPENTINA entities, designed from scratch for Arcade Vault (SPEC 09).
  * The grid fills the whole 800×600 play field: 40×30 cells of 20 units.
+ * The fruits are pixel art from fruits.ts (SPEC 10).
  */
+
+import { FRUIT_SPRITES, type FruitKind } from "@/lib/games/serpentina/fruits";
 
 /** Size of the play field in game units. CSS decides the visible size. */
 export const WIDTH = 800;
@@ -17,8 +20,8 @@ export const START_SPEED = 8;
 export const SPEED_STEP = 0.25;
 export const MAX_SPEED = 20;
 
-export const POINTS_PER_CORE = 10;
-/** Cells the snake grows per core. */
+export const POINTS_PER_FRUIT = 10;
+/** Cells the snake grows per fruit. */
 export const GROWTH = 1;
 /** Turns that can wait for the next steps. */
 export const TURN_QUEUE = 2;
@@ -27,7 +30,6 @@ export const TURN_QUEUE = 2;
 export const COLORS = {
   body: "#00ff88", // --green (the game's catalog color)
   head: "#9dffd0", // --green, lighter
-  core: "#ff006e", // --magenta
   crashed: "#ff3b5c", // neon red (CASCADA)
   border: "rgba(0, 255, 136, 0.35)", // --green at 35 %
   gridDot: "rgba(138, 143, 181, 0.15)", // --ink-dim at 15 %
@@ -42,13 +44,15 @@ const SEGMENT_RADIUS = 4;
 const EYE_SIZE = 3;
 const EYE_FORWARD = 4;
 const EYE_SPREAD = 4;
-/** Core radius: 7 ± 1 units, one beat every 0.8 s. */
-const CORE_RADIUS = 7;
-const CORE_PULSE = 1;
-const CORE_PULSE_PERIOD = 0.8;
-/** Glow in game units, only on the head and the core (the body can be hundreds of segments). */
+/** Fruits: 10×10 pixels of 2 units fill their 20-unit cell. */
+const FRUIT_GRID = 10;
+const FRUIT_PIXEL = CELL / FRUIT_GRID;
+/** The fruit's halo beats between these two blurs, once every FRUIT_PULSE_PERIOD seconds. */
+const FRUIT_GLOW_MIN = 8;
+const FRUIT_GLOW_MAX = 16;
+const FRUIT_PULSE_PERIOD = 0.8;
+/** Glow in game units, only on the head and the fruit (the body can be hundreds of segments). */
 const HEAD_GLOW = 14;
-const CORE_GLOW = 16;
 const GRID_DOT = 2;
 const BORDER_WIDTH = 2;
 
@@ -71,8 +75,8 @@ export interface Cell {
 export const sameCell = (a: Cell, b: Cell) => a.col === b.col && a.row === b.row;
 const insideGrid = (c: Cell) => c.col >= 0 && c.col < COLS && c.row >= 0 && c.row < ROWS;
 
-/** Steps per second after eating `cores` cores. */
-export const speedFor = (cores: number) => Math.min(MAX_SPEED, START_SPEED + cores * SPEED_STEP);
+/** Steps per second after eating `fruitsEaten` fruits. */
+export const speedFor = (fruitsEaten: number) => Math.min(MAX_SPEED, START_SPEED + fruitsEaten * SPEED_STEP);
 
 export class Snake {
   /** From the head to the tail. */
@@ -163,32 +167,51 @@ export class Snake {
   }
 }
 
-export class Core {
+export class Fruit {
   readonly cell: Cell;
+  readonly kind: FruitKind;
   /** Seconds since it appeared, for the pulse. */
   private age = 0;
 
-  constructor(cell: Cell) {
+  constructor(cell: Cell, kind: FruitKind) {
     this.cell = cell;
+    this.kind = kind;
   }
 
   update(dt: number) {
     this.age += dt;
   }
 
+  /**
+   * One path and one fill per color, at most 4 per fruit. Only the body (the first color)
+   * gets the halo, so the shadows do not pile up; the size never changes, to keep it crisp.
+   */
   draw(ctx: CanvasRenderingContext2D) {
-    // Radius between 6 and 8 units, one beat every CORE_PULSE_PERIOD seconds.
-    const radius = CORE_RADIUS + CORE_PULSE * Math.sin((this.age / CORE_PULSE_PERIOD) * Math.PI * 2);
+    const { pixels, colors, glow } = FRUIT_SPRITES[this.kind];
+    const beat = 0.5 + 0.5 * Math.sin((this.age / FRUIT_PULSE_PERIOD) * Math.PI * 2);
+    const x0 = this.cell.col * CELL;
+    const y0 = this.cell.row * CELL;
+
     ctx.save();
-    neon(ctx, COLORS.core, CORE_GLOW);
-    ctx.beginPath();
-    ctx.arc(this.cell.col * CELL + CELL / 2, this.cell.row * CELL + CELL / 2, radius, 0, Math.PI * 2);
-    ctx.fill();
+    Object.entries(colors).forEach(([char, color], i) => {
+      if (i === 0) neon(ctx, glow, FRUIT_GLOW_MIN + (FRUIT_GLOW_MAX - FRUIT_GLOW_MIN) * beat);
+      else {
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = color;
+      }
+      ctx.beginPath();
+      pixels.forEach((row, py) => {
+        for (let px = 0; px < FRUIT_GRID; px++) {
+          if (row[px] === char) ctx.rect(x0 + px * FRUIT_PIXEL, y0 + py * FRUIT_PIXEL, FRUIT_PIXEL, FRUIT_PIXEL);
+        }
+      });
+      ctx.fill();
+    });
     ctx.restore();
   }
 }
 
-/** Every cell the snake does not cover, to place a core uniformly among them. */
+/** Every cell the snake does not cover, to place a fruit uniformly among them. */
 export function freeCells(snake: Snake): Cell[] {
   const taken = new Set(snake.cells.map((c) => c.row * COLS + c.col));
   const free: Cell[] = [];

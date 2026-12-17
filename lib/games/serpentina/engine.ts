@@ -1,10 +1,10 @@
 import {
   COLORS,
-  Core,
+  Fruit,
   GROWTH,
   HEIGHT,
   OPPOSITE,
-  POINTS_PER_CORE,
+  POINTS_PER_FRUIT,
   Snake,
   TURN_QUEUE,
   WIDTH,
@@ -14,6 +14,7 @@ import {
   speedFor,
   type Direction,
 } from "@/lib/games/serpentina/entities";
+import { nextFruitKind } from "@/lib/games/serpentina/fruits";
 import type { GameCallbacks, GameEngine, GameStats } from "@/lib/games/types";
 
 /** Each action turns the snake towards its direction. */
@@ -33,10 +34,10 @@ export class SerpentinaEngine implements GameEngine<SerpentinaAction> {
   private state: State = "idle";
   private snake = new Snake();
   /** null once the grid is full. */
-  private core: Core | null = null;
+  private fruit: Fruit | null = null;
   /** Turns waiting for the next steps, oldest first. */
   private turns: Direction[] = [];
-  private cores = 0;
+  private fruitsEaten = 0;
   private score = 0;
   private lives = 1;
   /** Seconds not yet spent on steps. */
@@ -67,14 +68,16 @@ export class SerpentinaEngine implements GameEngine<SerpentinaAction> {
     this.stopLoop();
     this.resize();
     this.snake = new Snake();
+    // A new run has no previous fruit: the first one is drawn among all 6.
+    this.fruit = null;
     this.turns = [];
-    this.cores = 0;
+    this.fruitsEaten = 0;
     this.score = 0;
     this.lives = 1;
     this.stepTimer = 0;
     this.lastStats = null;
     this.state = "playing";
-    this.spawnCore();
+    this.spawnFruit();
     this.emitStats();
     this.startLoop();
   }
@@ -142,11 +145,11 @@ export class SerpentinaEngine implements GameEngine<SerpentinaAction> {
   }
 
   private update(dt: number) {
-    this.core?.update(dt);
+    this.fruit?.update(dt);
     this.stepTimer += dt;
     // Every step that fits in this frame, so the speed does not depend on the frame rate.
     while (this.state === "playing") {
-      const interval = 1 / speedFor(this.cores);
+      const interval = 1 / speedFor(this.fruitsEaten);
       if (this.stepTimer < interval) break;
       this.stepTimer -= interval;
       this.step();
@@ -159,7 +162,7 @@ export class SerpentinaEngine implements GameEngine<SerpentinaAction> {
     if (turn) this.snake.direction = turn;
 
     const next = this.snake.nextHead();
-    const eating = this.core !== null && sameCell(next, this.core.cell);
+    const eating = this.fruit !== null && sameCell(next, this.fruit.cell);
     if (this.snake.collides(next, this.snake.growing || eating)) {
       this.snake.crashed = true;
       this.gameOver();
@@ -170,17 +173,19 @@ export class SerpentinaEngine implements GameEngine<SerpentinaAction> {
     this.snake.advance(next);
     if (!eating) return;
 
-    this.cores++;
-    this.score += POINTS_PER_CORE;
-    this.spawnCore();
+    this.fruitsEaten++;
+    this.score += POINTS_PER_FRUIT;
+    this.spawnFruit();
     // No free cell left: the grid is full and the run is won.
-    if (this.core === null) this.gameOver();
+    if (this.fruit === null) this.gameOver();
   }
 
-  /** Uniform among the free cells, never on the snake. */
-  private spawnCore() {
+  /** Cell uniform among the free cells, never on the snake; kind never the same as the last one. */
+  private spawnFruit() {
     const free = freeCells(this.snake);
-    this.core = free.length > 0 ? new Core(free[Math.floor(Math.random() * free.length)]) : null;
+    const previous = this.fruit?.kind ?? null;
+    this.fruit =
+      free.length > 0 ? new Fruit(free[Math.floor(Math.random() * free.length)], nextFruitKind(previous)) : null;
   }
 
   private gameOver() {
@@ -218,7 +223,7 @@ export class SerpentinaEngine implements GameEngine<SerpentinaAction> {
     drawGrid(ctx);
 
     // Score, lives and level live in the platform HUD.
-    this.core?.draw(ctx);
+    this.fruit?.draw(ctx);
     this.snake.draw(ctx);
   }
 }
