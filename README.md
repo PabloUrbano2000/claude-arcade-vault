@@ -9,7 +9,7 @@ Plataforma para jugar clásicos arcade en el navegador y competir por la mayor p
 | `/` | Landing (hero, juegos destacados, features). Las secciones «Últimas puntuaciones» y «Top jugadores» siguen simuladas. |
 | `/games` | Biblioteca con filtro por categoría y mejor puntuación real de cada juego. |
 | `/juegos/[id]` | Ficha del juego: mejor global, partidas y top 10 reales desde Supabase. |
-| `/juegos/[id]/jugar` | Reproductor. **Asteroides** es jugable (teclado y controles táctiles); el resto muestra «PRÓXIMAMENTE». Al terminar, la puntuación se guarda en Supabase. |
+| `/juegos/[id]/jugar` | Reproductor con teclado y controles táctiles. Hay cuatro juegos jugables: **ASTEROIDES**, **CASCADA**, **BLOQUE BUSTER** (también con ratón o dedo) y **SERPENTINA**. El resto muestra «PRÓXIMAMENTE». Al terminar, la puntuación se guarda en Supabase. |
 | `/salon-de-la-fama` | Leaderboard por juego con podio y top 12. |
 | `/about` | Página About con formulario de contacto que envía un correo real con Resend. |
 | `/api/health` | Comprueba la conexión con Supabase (`200 ok` / `503 error`). |
@@ -45,7 +45,7 @@ npm run dev                  # http://localhost:3000
 
 ### Base de datos
 
-El esquema está en `supabase/migrations/` (tablas `games` y `scores`, vistas `leaderboard` y `game_stats`, políticas RLS y los 8 juegos iniciales). Aplícalo en tu proyecto de Supabase antes de arrancar la app.
+Las migraciones están en `supabase/migrations/`. La primera crea el esquema (tablas `games` y `scores`, vistas `leaderboard` y `game_stats`, políticas RLS) y los 8 juegos iniciales. Las siguientes ajustan fichas del catálogo, como el título de CASCADA o la descripción de SERPENTINA. Aplícalas en orden en tu proyecto de Supabase antes de arrancar la app.
 
 ## Scripts
 
@@ -63,7 +63,7 @@ app/                 Rutas (App Router) y Server Actions
 components/          Componentes de UI (player/, home/, about/)
 lib/
   catalog.ts         Lecturas de Supabase (catálogo, estadísticas, leaderboard)
-  games/             Motores de juego y registro de juegos jugables
+  games/             Un motor por juego (asteroides/, caida/, bloque-buster/, serpentina/) y el registro de jugables
   supabase/          Clientes de servidor, navegador y público + tipos generados
 specs/               Specs de cada funcionalidad (Spec Driven Design)
 supabase/migrations/ Migraciones SQL
@@ -86,5 +86,11 @@ npx skills@latest add Klerith/fernando-skills
 | 04 | Conexión con Supabase |
 | 05 | Asteroides jugable |
 | 06 | Catálogo y leaderboard en Supabase |
+| 07 | CASCADA jugable |
+| 08 | BLOQUE BUSTER jugable (con entrada de puntero) |
+| 09 | SERPENTINA jugable |
+| 10 | SERPENTINA: frutas en pixel art |
+
+Para añadir un juego, la skill del proyecto `/add-game` escribe su spec (motor, registro, ficha en el catálogo y leaderboard), y `/spec-impl` la implementa. Puede partir de un juego de `references/started-games/` o de una descripción libre.
 
 Los diseños siguen la skill `/frontend-design`.
