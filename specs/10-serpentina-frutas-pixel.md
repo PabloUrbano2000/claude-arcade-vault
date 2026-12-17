@@ -1,6 +1,6 @@
 # SPEC 10 — SERPENTINA, frutas en pixel art
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 06, SPEC 09
 > **Fecha:** 2026-12-16
 > **Objetivo:** Sustituir el núcleo magenta de SERPENTINA por 6 frutas originales en pixel art, dibujadas en el canvas, sin cambiar la jugabilidad ni la puntuación.

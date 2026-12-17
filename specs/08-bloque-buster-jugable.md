@@ -1,6 +1,6 @@
 # SPEC 08 — BLOQUE BUSTER, tercer juego jugable
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 05, SPEC 06
 > **Fecha:** 2026-12-16
 > **Objetivo:** Portar el juego de bloques de `references/started-games/04-arkanoid/` como BLOQUE BUSTER, jugable en `/juegos/bloque-buster/jugar` con teclado, ratón o dedo, y con sus puntuaciones en el leaderboard.
