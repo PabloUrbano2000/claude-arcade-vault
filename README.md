@@ -93,4 +93,6 @@ npx skills@latest add Klerith/fernando-skills
 
 Para añadir un juego, la skill del proyecto `/add-game` escribe su spec (motor, registro, ficha en el catálogo y leaderboard), y `/spec-impl` la implementa. Puede partir de un juego de `references/started-games/` o de una descripción libre.
 
+Para decidir qué juego añadir, el agente `game-planner` (`.claude/agents/game-planner.md`) sugiere juegos, puntúa cómo encajan en la plataforma y recomienda uno. Solo sugiere: el diseño del juego se hace después con `/add-game`. Su memoria persistente es la tabla de `references/game-suggestions-todo.md`, con una fila por sugerencia (las de la gente y las suyas) y su estado, para no repetirse.
+
 Los diseños siguen la skill `/frontend-design`.
