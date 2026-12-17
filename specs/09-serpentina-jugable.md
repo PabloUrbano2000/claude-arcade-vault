@@ -1,6 +1,6 @@
 # SPEC 09 — SERPENTINA, cuarto juego jugable
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 05, SPEC 06, SPEC 07
 > **Fecha:** 2026-12-16
 > **Objetivo:** Crear desde cero el juego de la serpiente que crece al comer núcleos como SERPENTINA, jugable en `/juegos/serpentina/jugar` y con sus puntuaciones en el leaderboard.
