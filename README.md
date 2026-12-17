@@ -95,4 +95,6 @@ Para añadir un juego, la skill del proyecto `/add-game` escribe su spec (motor,
 
 Para decidir qué juego añadir, el agente `game-planner` (`.claude/agents/game-planner.md`) sugiere juegos, puntúa cómo encajan en la plataforma y recomienda uno. Solo sugiere: el diseño del juego se hace después con `/add-game`. Su memoria persistente es la tabla de `references/game-suggestions-todo.md`, con una fila por sugerencia (las de la gente y las suyas) y su estado, para no repetirse.
 
+Para una game jam, el agente `game-jam` (`.claude/agents/game-jam.md`) recibe un tema, inventa un juego original que encaje con él y escribe al menos dos specs completas en `specs/game-jam/<game-id>/`: la del juego jugable con su tablero de puntuaciones y una de seguimiento. Quedan en `Borrador` para revisarlas; para implementar una, se lleva a `specs/` con su número y se usa `/spec-impl`.
+
 Los diseños siguen la skill `/frontend-design`.

@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Arcade Vault is an online platform for playing arcade games and competing for the highest score. UI copy, specs and the README are in Spanish; code identifiers and comments are in English.
 
-Development follows **Spec Driven Design** using the `/spec` and `/spec-impl` skills from [Klerith/fernando-skills](https://github.com/Klerith/fernando-skills) (installed under `.agents/skills/`, locked in `skills-lock.json`). New features start from a spec in `specs/NN-slug.md` before implementation; `specs/.spec-config.yml` controls branch/commit behavior of `/spec-impl`. Read the related earlier specs before changing a feature, and keep "Fuera de alcance" items out unless a new spec covers them.
+Development follows **Spec Driven Design** using the `/spec` and `/spec-impl` skills from [Klerith/fernando-skills](https://github.com/Klerith/fernando-skills) (installed under `.agents/skills/`, locked in `skills-lock.json`). New features start from a spec in `specs/NN-slug.md` before implementation (game jam drafts from the `game-jam` agent live apart, in `specs/game-jam/<game-id>/`, outside the `specs/NN` sequence); `specs/.spec-config.yml` controls branch/commit behavior of `/spec-impl`. Read the related earlier specs before changing a feature, and keep "Fuera de alcance" items out unless a new spec covers them.
 
 ## Commands
 
@@ -29,6 +29,8 @@ Project subagents live in `.claude/agents/`.
 - **`game-planner`** (`.claude/agents/game-planner.md`): only suggests games. It checks what is playable, the catalog and the platform rules, scores each idea out of 14 (competitiveness, short runs, technical fit, controls, variety, look, cost) and recommends one. It does not design the game (mechanics, controls, scoring, catalog row) or prepare the `/add-game` command: that is `/add-game`'s job. Delegate to it whenever someone asks what game to build next or suggests a game, and tell it what the user decided so it updates the status.
   - **Persistent memory**: only the table in `references/game-suggestions-todo.md` (versioned; the agent has no `memory:` directory). One row per suggestion, the people's and its own (`S-001`…, author `game-planner`): game, category, one-line idea, fit score, reason and status. User decisions go in the status with date and reason.
   - It never writes code or specs: a PreToolUse hook declared in its own frontmatter only lets it write that file.
+- **`game-jam`** (`.claude/agents/game-jam.md`): given a theme, designs one original game that fits it and writes at least 2 complete specs, following the `/spec` and `/add-game` rules and the style of SPEC 07–10, in `specs/game-jam/<game-id>/`: `01-<id>-jugable.md` (game + scoreboard, like SPEC 07–09) plus a follow-up `02-<id>-<slug>.md` (like SPEC 10), and an optional `03`. It can't ask questions, so it decides what `/spec` and `/add-game` would ask and records it under «Decisiones». Specs stay in `Borrador`; to implement one, move it to `specs/NN-<id>-jugable.md` (`/spec-impl` only looks in `specs/`) and update the follow-ups' reference to it.
+  - It never writes code: a PreToolUse hook declared in its own frontmatter only lets it write `.md` files inside a game folder of `specs/game-jam/`.
 
 ## Architecture
 
