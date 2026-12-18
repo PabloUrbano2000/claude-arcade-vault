@@ -1097,6 +1097,14 @@
      290px = nav + HUD + CRT frame and margins. */
   .av-player { --crt-w: clamp(440px, calc((100dvh - 290px) * 4 / 3 + 48px), 1052px); }
   .av-player .crt { max-width: var(--crt-w); margin: 0 auto; }
+  /* Nothing in the player gets selected or highlighted: a finger resting on the screen is a long
+     press, and iOS would select the nearest text ("SEÑAL OK") in the middle of a run. Only the
+     name field of the game-over modal stays selectable. game-player.tsx covers tap-and-hold. */
+  .av-player {
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .av-player input { user-select: text; -webkit-user-select: text; }
   /* 880px: wide enough for the five stats (SKIN since SPEC 16) and the buttons in one row */
   .player-hud { max-width: max(var(--crt-w), 880px); margin-left: auto; margin-right: auto; }
   .hud-stats { display: flex; gap: 12px 20px; flex-wrap: wrap; }
@@ -1147,11 +1155,7 @@
   .pad-dpad, .pad-buttons { position: absolute; bottom: var(--pad-inset); width: var(--pad); height: var(--pad); }
   .pad-dpad { left: var(--pad-inset); }
   .pad-buttons { right: var(--pad-inset); }
-  .pad-dpad, .pad-btn {
-    pointer-events: auto;
-    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-    -webkit-tap-highlight-color: transparent;
-  }
+  .pad-dpad, .pad-btn { pointer-events: auto; touch-action: none; }
   .pad-dpad svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 5px rgba(0,245,255,0.3)); }
   .pad-dpad:has(.held) svg { filter: drop-shadow(0 0 10px rgba(0,245,255,0.6)); }
   .dpad-body { fill: rgba(0,0,0,0.4); }

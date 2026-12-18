@@ -183,6 +183,8 @@ Idea: un panel de recreativa pegado al cristal del CRT. Translúcido, para que e
   - Comprobado con un dedo y con dos que se levantan juntos. CDP no puede levantar solo uno de dos dedos (`touchEnd` los suelta todos), así que soltar solo uno mientras el otro sigue pulsado está comprobado en el código: cada botón atiende a su propio `pointerup` y la cruceta filtra por `pointerId`. Falta probarlo en un móvil real.
 - [x] Mantener pulsado el mando no abre el menú contextual, no selecciona texto y no desplaza la página.
   - Comprobado en el código y los estilos (`touch-action: none`, `user-select: none`, `-webkit-touch-callout: none` y `preventDefault` en `contextmenu`). La emulación no reproduce la pulsación larga de un móvil real.
+- [ ] Durante la partida, dejar el dedo quieto en cualquier parte del CRT, o tocar y volver a apoyarlo, no selecciona texto ni abre el menú de copiar.
+  - Fallo visto en un iPhone con la versión publicada: en BLOQUE BUSTER se seleccionaba el «OK» de SEÑAL OK. Con emulación ya no se selecciona nada, pero iOS decide por su cuenta qué texto seleccionar. Falta confirmarlo en el iPhone.
 
 **HUD**
 
@@ -216,6 +218,7 @@ Idea: un panel de recreativa pegado al cristal del CRT. Translúcido, para que e
 - **Sí:** tamaño con unidades de contenedor (`cqw`) del `.crt-screen`. El mando crece con la pantalla, no con la ventana, y tiene un tope en tablets.
 - **Sí:** HUD de escritorio de 880 px como mínimo (antes 800) y 20 px entre estadísticas (antes 24), para que SKIN quepa en la fila sin que el CRT se salga de la ventana. **No:** quitar SKIN en escritorio.
 - **Sí:** verificar con emulación táctil por CDP. La SPEC 11 no pudo emular `(pointer: coarse)` con el MCP de Playwright. `Emulation.setTouchEmulationEnabled`, lanzado desde `browser_run_code_unsafe`, sí lo consigue.
+- **Sí:** nada del reproductor se puede seleccionar, salvo el campo del nombre (`user-select: none` en `.av-player`), y durante la partida el CRT anula el `touchstart`. El CSS evita la pulsación larga. El toque seguido de un dedo quieto solo se evita anulando el `touchstart` ([bug 240011 de WebKit](https://bugs.webkit.org/show_bug.cgi?id=240011)). Como efecto, en `playing` no se puede desplazar la página arrastrando desde el CRT, como ya pasaba en BLOQUE BUSTER. **No:** `onTouchStart` de React, que es pasivo y no puede anularlo.
 
 ---
 

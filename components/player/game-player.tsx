@@ -28,6 +28,7 @@ export function GamePlayer({ game }: { game: Game }) {
   const [stats, setStats] = useState<GameStats>(INITIAL_STATS);
   const [skin, chooseSkin] = useGameSkin(game.id, gameModule?.skins);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const crtRef = useRef<HTMLDivElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<GameEngine | null>(null);
 
@@ -142,6 +143,19 @@ export function GamePlayer({ game }: { game: Game }) {
     };
   }, [phase, pause]);
 
+  // iOS reads a tap followed by a resting finger as a text selection, and opens the copy menu over
+  // the run. CSS can't stop that gesture (WebKit bug 240011), only preventing its touchstart can.
+  // Native listener: React's onTouchStart is passive. Pointer events, the gamepad's, still arrive.
+  useEffect(() => {
+    const crt = crtRef.current;
+    if (phase !== "playing" || !crt) return;
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.cancelable) e.preventDefault();
+    };
+    crt.addEventListener("touchstart", onTouchStart, { passive: false });
+    return () => crt.removeEventListener("touchstart", onTouchStart);
+  }, [phase]);
+
   const inRun = phase === "playing" || phase === "paused";
 
   // Pointer input (SPEC 08): only for games that declare it, and only while playing.
@@ -196,7 +210,7 @@ export function GamePlayer({ game }: { game: Game }) {
         </div>
       </div>
 
-      <div className="crt" inert={phase === "over"}>
+      <div className="crt" ref={crtRef} inert={phase === "over"}>
         <div
           className={"crt-screen" + (pointerLive ? " pointer-live" : "")}
           ref={screenRef}
