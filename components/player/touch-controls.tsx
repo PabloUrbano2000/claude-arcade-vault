@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type PointerEvent } from "react";
+import { TouchSymbol } from "@/components/player/touch-symbol";
 import type { ButtonSlot, DpadArm, GameControl } from "@/lib/games/types";
 
 interface TouchControlsProps {
@@ -11,8 +12,8 @@ interface TouchControlsProps {
 }
 
 /**
- * Touch gamepad laid over the CRT screen (SPEC 16): a d-pad on the left and a diamond of
- * buttons on the right. CSS shows it only on touch screens (pointer: coarse). Each finger is an
+ * Touch gamepad laid over the CRT screen (SPEC 16), with the look of the Gamepad MK-II
+ * (SPEC 17): a d-pad on the left and a diamond of buttons on the right. CSS shows it only on touch screens (pointer: coarse). Each finger is an
  * independent pointer, so the d-pad and several buttons can be held at once.
  */
 export function TouchControls({ controls, diagonals, onInput }: TouchControlsProps) {
@@ -52,20 +53,7 @@ function resolveArms(x: number, y: number, available: DpadArm[], diagonals: bool
   return best ? [best.arm] : [];
 }
 
-/** Cross of 120×120 units, arms 40 wide. */
-const CROSS = "M40 2H80V40H118V80H80V118H40V80H2V40H40Z";
-const ARM_RECT: Record<DpadArm, { x: number; y: number }> = {
-  up: { x: 40, y: 2 },
-  right: { x: 80, y: 40 },
-  down: { x: 40, y: 80 },
-  left: { x: 2, y: 40 },
-};
-const ARM_ARROW: Record<DpadArm, string> = {
-  up: "60,12 71,28 49,28",
-  right: "108,60 92,71 92,49",
-  down: "60,108 49,92 71,92",
-  left: "12,60 28,49 28,71",
-};
+const ARM_ARROW: Record<DpadArm, string> = { up: "▲", right: "▶", down: "▼", left: "◀" };
 
 function Dpad({ controls, diagonals, onInput }: TouchControlsProps) {
   const [held, setHeld] = useState<DpadArm[]>([]);
@@ -124,20 +112,16 @@ function Dpad({ controls, diagonals, onInput }: TouchControlsProps) {
       onLostPointerCapture={release}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <svg viewBox="0 0 120 120" aria-hidden="true">
-        <path className="dpad-body" d={CROSS} />
-        {ARMS.map((arm) => (
-          <g
-            key={arm}
-            className={"dpad-arm" + (byArm.has(arm) ? "" : " off") + (held.includes(arm) ? " held" : "")}
-          >
-            <rect x={ARM_RECT[arm].x} y={ARM_RECT[arm].y} width={40} height={40} />
-            <polygon points={ARM_ARROW[arm]} />
-          </g>
-        ))}
-        <circle className="dpad-pivot" cx={60} cy={60} r={9} />
-        <path className="dpad-edge" d={CROSS} />
-      </svg>
+      {/* Only drawings: the group reads the finger, so it can slide from one key to another. */}
+      {ARMS.map((arm) => (
+        <span
+          key={arm}
+          className={`dpad-arm ${arm}` + (byArm.has(arm) ? "" : " off") + (held.includes(arm) ? " held" : "")}
+        >
+          <TouchSymbol symbol={ARM_ARROW[arm]} />
+        </span>
+      ))}
+      <span className="dpad-hub" />
     </div>
   );
 }
@@ -168,7 +152,7 @@ function PadButton({ control, onInput }: { control: GameControl; onInput: TouchC
       onPointerCancel={() => press(false)}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {control.touchLabel}
+      <TouchSymbol symbol={control.touchLabel} />
     </button>
   );
 }

@@ -95,6 +95,8 @@ npx skills@latest add Klerith/fernando-skills
 | 13 | Skins de ASTEROIDES |
 | 14 | Skins de CASCADA |
 | 15 | Skins obligatorias para todos los juegos |
+| 16 | Mando táctil sobre la pantalla y HUD compacto en el móvil |
+| 17 | Mando MK-II y repaso del móvil |
 
 Para añadir un juego, la skill del proyecto `/add-game` escribe su spec (motor, registro, ficha en el catálogo y leaderboard), y `/spec-impl` la implementa. Puede partir de un juego de `references/started-games/` o de una descripción libre.
 
@@ -103,5 +105,7 @@ Para decidir qué juego añadir, el agente `game-planner` (`.claude/agents/game-
 Para una game jam, el agente `game-jam` (`.claude/agents/game-jam.md`) recibe un tema, inventa un juego original que encaje con él y escribe al menos dos specs completas en `specs/game-jam/<game-id>/`: la del juego jugable con su tablero de puntuaciones y una de seguimiento. Quedan en `Borrador` para revisarlas; para implementar una, se lleva a `specs/` con su número y se usa `/spec-impl`.
 
 El agente `skin-designer` (`.claude/agents/skin-designer.md`) revisa que cada juego jugable tenga al menos tres skins: CLÁSICO (por defecto, el aspecto de siempre), NEÓN y RETRO. Si a alguno le falta alguna, escribe la spec del cambio en `specs/` y la implementa en la misma pasada, comprobándola con lint, build y el navegador. Las skins solo cambian cómo se dibuja el juego, nunca la jugabilidad ni la puntuación. Su memoria persistente es la tabla de `references/game-with-themes.md`, con una fila por juego y una columna por skin, para no revisar cada vez los juegos que ya las tienen.
+
+El agente `mobile-porter` (`.claude/agents/mobile-porter.md`) revisa que cada juego y cada página se vean y funcionen bien en la web y en el navegador del móvil. Corrige lo que falla siguiendo la SPEC 16, con el mando táctil superpuesto en la pantalla y el aspecto de `references/gamepad-assets/`: escribe la spec del cambio y la implementa en la misma pasada. Su memoria persistente es la tabla de `references/game-with-mobile.md`, con una fila por juego o página y una columna para la web y otra para el móvil.
 
 Los diseños siguen la skill `/frontend-design`.

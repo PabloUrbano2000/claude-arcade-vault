@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Pointer
 import { GameOverModal } from "@/components/player/game-over-modal";
 import { SkinPicker } from "@/components/player/skin-picker";
 import { TouchControls } from "@/components/player/touch-controls";
+import { TouchSymbol } from "@/components/player/touch-symbol";
 import { useGameSkin } from "@/components/player/use-game-skin";
 import { useSession } from "@/components/session-provider";
 import type { Game } from "@/lib/data";
@@ -237,7 +238,9 @@ export function GamePlayer({ game }: { game: Game }) {
                     <div key={c.action}>
                       <dt>
                         <span className="only-keyboard">{c.keyLabel}</span>
-                        <span className="only-touch">{c.touchLabel}</span>
+                        <span className="only-touch">
+                          <TouchSymbol symbol={c.touchLabel} />
+                        </span>
                       </dt>
                       <dd>{c.label}</dd>
                     </div>
