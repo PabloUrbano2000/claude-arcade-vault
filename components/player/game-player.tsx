@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { GameOverModal } from "@/components/player/game-over-modal";
+import { SkinPicker } from "@/components/player/skin-picker";
 import { TouchControls } from "@/components/player/touch-controls";
+import { useGameSkin } from "@/components/player/use-game-skin";
 import { useSession } from "@/components/session-provider";
 import type { Game } from "@/lib/data";
 import { getGameModule } from "@/lib/games/registry";
@@ -24,6 +26,7 @@ export function GamePlayer({ game }: { game: Game }) {
 
   const [phase, setPhase] = useState<PlayerPhase>("ready");
   const [stats, setStats] = useState<GameStats>(INITIAL_STATS);
+  const [skin, chooseSkin] = useGameSkin(game.id, gameModule?.skins);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<GameEngine | null>(null);
@@ -46,8 +49,21 @@ export function GamePlayer({ game }: { game: Game }) {
     };
   }, [gameModule]);
 
+  // Skins (SPEC 11). Declared after the effect that creates the engine, so a new engine gets the
+  // chosen skin before the first paint. Only on the start screen: a run never changes its look.
+  useLayoutEffect(() => {
+    if (phase === "ready") engineRef.current?.setSkin(skin);
+  }, [phase, skin, gameModule]);
+
   // Moves the focus away from the HUD buttons so Space fires instead of pressing them again.
   const focusScreen = () => screenRef.current?.focus({ preventScroll: true });
+
+  // After a click or a tap the focus goes back to the CRT, so Space starts the run. With the
+  // keyboard it stays on the button.
+  const pickSkin = (next: string, byPointer: boolean) => {
+    chooseSkin(next);
+    if (byPointer) focusScreen();
+  };
 
   const releaseInputs = useCallback(() => {
     for (const control of gameModule?.controls ?? []) engineRef.current?.setInput(control.action, false);
@@ -211,6 +227,7 @@ export function GamePlayer({ game }: { game: Game }) {
                     <dd>PAUSA</dd>
                   </div>
                 </dl>
+                {gameModule && <SkinPicker skins={gameModule.skins} active={skin} onChoose={pickSkin} />}
                 {/* The click bubbles up to the overlay, which starts the run. */}
                 <button type="button" className="pixel neon-yellow player-start-btn">
                   PULSA PARA EMPEZAR

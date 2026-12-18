@@ -1,6 +1,7 @@
 /**
  * CASCADA entities, ported from references/started-games/03-tetris/game.js (SPEC 07).
- * Board size, pieces, kicks, points and drop speed are the original values.
+ * Board size, pieces, kicks, points and drop speed are the original values. The colors live in
+ * skins.ts (SPEC 14): nothing here reads a palette.
  */
 
 /** Size of the play field in game units. CSS decides the visible size. */
@@ -42,25 +43,12 @@ export const PIECES: Record<PieceType, Shape> = {
   8: [[8, 8, 8], [8, 0, 8], [8, 8, 8]], // Nut
 };
 
-/** Arcade Vault palette: same values as the tokens in app/globals.css, which a canvas cannot read. */
-export const COLORS: Record<PieceType, string> = {
-  1: "#00f5ff", // I: --cyan
-  2: "#f5ff00", // O: --yellow
-  3: "#ff006e", // T: --magenta
-  4: "#00ff88", // S: --green
-  5: "#ff3b5c", // Z: neon red
-  6: "#4d7cff", // J: neon blue
-  7: "#ff8200", // L: accent orange (Asteroides' flame)
-  8: "#e6e9ff", // Nut: --ink
-};
-
 /** Points for clearing 0–4 lines at once, multiplied by the level. */
 export const LINE_SCORES = [0, 100, 300, 500, 800] as const;
 /** Columns tried, in order, when a rotation collides. */
 export const KICKS = [0, -1, 1, -2, 2] as const;
 export const SOFT_DROP_POINTS = 1; // per row
 export const HARD_DROP_POINTS = 2; // per row travelled
-export const GHOST_ALPHA = 0.2;
 
 /** Gravity interval in seconds: max(100, 1000 − (level − 1) × 90) ms. */
 export const dropInterval = (level: number) => Math.max(100, 1000 - (level - 1) * 90) / 1000;
@@ -96,4 +84,16 @@ export function collide(board: Board, shape: Shape, ox: number, oy: number): boo
     }
   }
   return false;
+}
+
+/** Lowest row the piece can fall to from where it is: where its ghost is drawn and a hard drop lands. */
+export function landingRow(board: Board, piece: Piece): number {
+  let row = piece.y;
+  while (!collide(board, piece.shape, piece.x, row + 1)) row++;
+  return row;
+}
+
+/** Rows with no empty cell, top to bottom. Read only: clearing them is the engine's job. */
+export function fullRows(board: Board): number[] {
+  return board.flatMap((cells, row) => (cells.every((v) => v !== 0) ? [row] : []));
 }

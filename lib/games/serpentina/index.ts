@@ -1,4 +1,5 @@
 import { SerpentinaEngine, type SerpentinaAction } from "@/lib/games/serpentina/engine";
+import { SERPENTINA_SKINS } from "@/lib/games/serpentina/skins";
 import type { GameModule } from "@/lib/games/types";
 
 export type { SerpentinaAction };
@@ -10,5 +11,6 @@ export const serpentina: GameModule<SerpentinaAction> = {
     { action: "left", code: "ArrowLeft", keyLabel: "←", label: "IZQUIERDA", touchLabel: "◀" },
     { action: "right", code: "ArrowRight", keyLabel: "→", label: "DERECHA", touchLabel: "▶" },
   ],
+  skins: SERPENTINA_SKINS,
   create: (canvas, callbacks) => new SerpentinaEngine(canvas, callbacks),
 };

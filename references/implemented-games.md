@@ -14,24 +14,28 @@ Juegos jugables en Arcade Vault: los que tienen módulo en `lib/games/registry.t
 - **Id:** `bloque-buster`
 - **Descripción corta:** Rebota la pelota y destruye muros de neón.
 - **Descripción larga:** Pilota una nave-paleta y rebota un núcleo de plasma para pulverizar muros de bloques cromáticos. Cada nivel reorganiza la grilla en patrones imposibles. ¿Hasta dónde llegará tu racha?
+- **Skins (SPEC 11):** CLÁSICO (`clasico`, por defecto), NEÓN (`neon`) y RETRO (`retro`). Paletas en `lib/games/bloque-buster/skins.ts`.
 
 ## CASCADA
 
 - **Id:** `caida`
 - **Descripción corta:** Encaja las piezas antes de que el techo te aplaste.
 - **Descripción larga:** Piezas geométricas descienden desde la oscuridad. Rótalas, encástralas y limpia líneas para sobrevivir. La velocidad aumenta sin piedad cada 10 líneas.
+- **Skins (SPEC 14):** CLÁSICO (`clasico`, por defecto), NEÓN (`neon`) y RETRO (`retro`). Paletas en `lib/games/caida/skins.ts`; los efectos de NEÓN (estela de la caída instantánea y destello de línea) en `lib/games/caida/afterglow.ts`.
 
 ## SERPENTINA
 
 - **Id:** `serpentina`
 - **Descripción corta:** Crece sin morder tu propia cola.
 - **Descripción larga:** Una serpiente de luz recorre la grilla buscando frutas de neón. Cada bocado la alarga y la hace más veloz. Un movimiento en falso y se devora a sí misma.
+- **Skins (SPEC 12):** CLÁSICO (`clasico`, por defecto), NEÓN (`neon`) y RETRO (`retro`). Paletas en `lib/games/serpentina/skins.ts`, con los colores de las frutas por parte; las matrices siguen en `fruits.ts`.
 
 ## ASTEROIDES
 
 - **Id:** `asteroides`
 - **Descripción corta:** Pulveriza asteroides en gravedad cero.
 - **Descripción larga:** Tu nave triangular flota en vacío absoluto. Rota, propulsa y dispara para dividir asteroides en fragmentos cada vez más pequeños. Atrapa el núcleo 3x para activar el disparo triple.
+- **Skins (SPEC 13):** CLÁSICO (`clasico`, por defecto), NEÓN (`neon`) y RETRO (`retro`). Paletas en `lib/games/asteroides/skins.ts`; la vista previa de la pantalla de inicio está en `lib/games/asteroides/preview.ts`.
 
 ## Consulta
 

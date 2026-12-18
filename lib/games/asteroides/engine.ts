@@ -1,17 +1,19 @@
 import {
   Asteroid,
   Bullet,
-  COLORS,
   HEIGHT,
   Particle,
   POINTS,
   POWERUP_DURATION,
   PowerUp,
   Ship,
+  Shockwave,
   WIDTH,
   dist,
   rand,
 } from "@/lib/games/asteroides/entities";
+import { drawPreview } from "@/lib/games/asteroides/preview";
+import { PALETTES, paletteFor, type AsteroidesPalette, type SparkSource } from "@/lib/games/asteroides/skins";
 import type { GameCallbacks, GameEngine, GameStats } from "@/lib/games/types";
 
 export type AsteroidesAction = "left" | "right" | "thrust" | "fire";
@@ -23,7 +25,7 @@ const RESPAWN_DELAY = 2;
 const MAX_FRAME_TIME = 0.05;
 const MAX_PIXEL_RATIO = 2;
 
-/** "dead" = waiting to respawn; "idle" = no run started yet. */
+/** "dead" = waiting to respawn; "idle" = no run started yet: the start screen, which previews the active skin. */
 type State = "idle" | "playing" | "dead" | "gameover";
 
 export class AsteroidesEngine implements GameEngine<AsteroidesAction> {
@@ -31,11 +33,16 @@ export class AsteroidesEngine implements GameEngine<AsteroidesAction> {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly callbacks: GameCallbacks;
 
+  /** Active skin (SPEC 13). Only drawing reads it. */
+  private palette: AsteroidesPalette = PALETTES.clasico;
+
   private state: State = "idle";
   private ship = new Ship();
   private bullets: Bullet[] = [];
   private asteroids: Asteroid[] = [];
   private particles: Particle[] = [];
+  /** Explosion rings of NEÓN. Drawing only: no rule of the game reads them. */
+  private rings: Shockwave[] = [];
   private powerUps: PowerUp[] = [];
 
   private score = 0;
@@ -65,7 +72,14 @@ export class AsteroidesEngine implements GameEngine<AsteroidesAction> {
     this.ctx = ctx;
     this.callbacks = callbacks;
     this.resize();
+    // Preview for the start screen, with CLÁSICO until the player sets the chosen skin.
     this.draw();
+  }
+
+  /** Switches the look without touching the run, and redraws now if the loop is stopped. */
+  setSkin(skin: string) {
+    this.palette = paletteFor(skin);
+    if (this.frame === null) this.draw();
   }
 
   start() {
@@ -74,6 +88,7 @@ export class AsteroidesEngine implements GameEngine<AsteroidesAction> {
     this.ship = new Ship();
     this.bullets = [];
     this.particles = [];
+    this.rings = [];
     this.asteroids = [];
     this.powerUps = [];
     this.powerUpSpawned = false;
@@ -132,7 +147,7 @@ export class AsteroidesEngine implements GameEngine<AsteroidesAction> {
     this.update(dt);
     this.draw();
     // After the last explosion fades out there is nothing left to animate.
-    if (this.state === "gameover" && this.particles.length === 0) this.stopLoop();
+    if (this.state === "gameover" && this.particles.length === 0 && this.rings.length === 0) this.stopLoop();
   };
 
   // ── Update ────────────────────────────────────────────────────────────────
@@ -140,6 +155,8 @@ export class AsteroidesEngine implements GameEngine<AsteroidesAction> {
   private update(dt: number) {
     for (const p of this.particles) p.update(dt);
     this.particles = this.particles.filter((p) => !p.dead);
+    for (const r of this.rings) r.update(dt);
+    this.rings = this.rings.filter((r) => !r.done);
     if (this.state === "gameover") return;
 
     for (const a of this.asteroids) a.update(dt);
@@ -193,7 +210,7 @@ export class AsteroidesEngine implements GameEngine<AsteroidesAction> {
         b.dead = true;
         a.dead = true;
         this.score += POINTS[a.size];
-        this.explode(a.x, a.y, a.size * 5, COLORS.asteroid);
+        this.explode(a.x, a.y, a.size * 5, "asteroid", a.radius);
         fragments.push(...a.split());
         this.maybeDropPowerUp(a);
       }
@@ -212,7 +229,7 @@ export class AsteroidesEngine implements GameEngine<AsteroidesAction> {
   }
 
   private killShip() {
-    this.explode(this.ship.x, this.ship.y, 14, COLORS.ship);
+    this.explode(this.ship.x, this.ship.y, 14, "ship", this.ship.radius);
     this.ship.dead = true;
     this.lives--;
     if (this.lives <= 0) {
@@ -233,6 +250,7 @@ export class AsteroidesEngine implements GameEngine<AsteroidesAction> {
     this.level++;
     this.bullets = [];
     this.particles = [];
+    this.rings = [];
     this.powerUps = [];
     this.powerUpSpawned = false;
     this.killsThisLevel = 0;
@@ -252,8 +270,14 @@ export class AsteroidesEngine implements GameEngine<AsteroidesAction> {
     }
   }
 
-  private explode(x: number, y: number, count: number, color: string) {
-    for (let i = 0; i < count; i++) this.particles.push(new Particle(x, y, color));
+  /**
+   * Drawing only: sparks in the tones of what exploded and, with palette.shockwave, a ring of its
+   * radius. No rule of the game reads them. The ring draws no random numbers.
+   */
+  private explode(x: number, y: number, count: number, source: SparkSource, radius: number) {
+    for (let i = 0; i < count; i++) this.particles.push(new Particle(x, y, source));
+    const style = this.palette.shockwave;
+    if (style) this.rings.push(new Shockwave(x, y, radius, source, style.time));
   }
 
   private emitStats() {
@@ -274,20 +298,24 @@ export class AsteroidesEngine implements GameEngine<AsteroidesAction> {
   }
 
   private draw() {
-    const { ctx } = this;
-    ctx.fillStyle = "#000";
+    const { ctx, palette } = this;
+    ctx.fillStyle = palette.background;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    if (this.state === "idle") return;
+    if (this.state === "idle") {
+      drawPreview(ctx, palette);
+      return;
+    }
 
-    for (const p of this.particles) p.draw(ctx);
-    for (const a of this.asteroids) a.draw(ctx);
-    for (const p of this.powerUps) p.draw(ctx);
-    for (const b of this.bullets) b.draw(ctx);
-    this.ship.draw(ctx);
+    for (const p of this.particles) p.draw(ctx, palette);
+    for (const r of this.rings) r.draw(ctx, palette);
+    for (const a of this.asteroids) a.draw(ctx, palette);
+    for (const p of this.powerUps) p.draw(ctx, palette);
+    for (const b of this.bullets) b.draw(ctx, palette);
+    this.ship.draw(ctx, palette);
 
     // Score, lives and level live in the platform HUD.
     if (this.ship.tripleShot > 0) {
-      ctx.fillStyle = COLORS.powerUp;
+      ctx.fillStyle = palette.powerUp;
       ctx.font = "15px monospace";
       ctx.textAlign = "left";
       ctx.textBaseline = "alphabetic";

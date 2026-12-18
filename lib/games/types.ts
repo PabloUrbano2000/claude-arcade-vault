@@ -5,6 +5,21 @@
  * game declares it, and renders the stats it receives.
  */
 
+/**
+ * Skins every game must have (SPEC 11). A skin only changes how the canvas is drawn: never
+ * collision sizes, speeds, timings, randomness, scoring, lives, levels or controls.
+ */
+export type RequiredSkinId = "clasico" | "neon" | "retro";
+
+/** The default skin: today's look of the game. */
+export const DEFAULT_SKIN: RequiredSkinId = "clasico";
+
+/**
+ * Skin id → name on screen, in the selector's order. Leaving out one of the three required
+ * skins does not compile; a game may add more.
+ */
+export type GameSkins = Readonly<Record<RequiredSkinId, string>> & Readonly<Record<string, string>>;
+
 export interface GameStats {
   score: number;
   lives: number;
@@ -33,6 +48,12 @@ export interface GameEngine<Action extends string = string> {
    * 0–1 on each axis. Not clamped: the engine clamps it. Only called while playing.
    */
   setPointer?(x: number, y: number): void;
+  /**
+   * SPEC 11, required since SPEC 15. Switches the look without recreating the engine, and
+   * redraws at once if the loop is stopped. An id the game does not have means CLÁSICO.
+   * Only called on the start screen.
+   */
+  setSkin(skin: string): void;
 }
 
 export interface GameControl<Action extends string = string> {
@@ -61,5 +82,7 @@ export interface GameModule<Action extends string = string> {
   controls: GameControl<Action>[];
   /** Optional (SPEC 08). Declares that the game reads the pointer over the CRT. */
   pointer?: GamePointer;
+  /** SPEC 11, required since SPEC 15: the three required skins, and maybe more. */
+  skins: GameSkins;
   create(canvas: HTMLCanvasElement, callbacks: GameCallbacks): GameEngine<Action>;
 }

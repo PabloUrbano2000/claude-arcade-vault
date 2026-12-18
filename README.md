@@ -9,7 +9,7 @@ Plataforma para jugar clásicos arcade en el navegador y competir por la mayor p
 | `/` | Landing (hero, juegos destacados, features). Las secciones «Últimas puntuaciones» y «Top jugadores» siguen simuladas. |
 | `/games` | Biblioteca con filtro por categoría y mejor puntuación real de cada juego. |
 | `/juegos/[id]` | Ficha del juego: mejor global, partidas y top 10 reales desde Supabase. |
-| `/juegos/[id]/jugar` | Reproductor con teclado y controles táctiles. Hay cuatro juegos jugables: **ASTEROIDES**, **CASCADA**, **BLOQUE BUSTER** (también con ratón o dedo) y **SERPENTINA**. El resto muestra «PRÓXIMAMENTE». Al terminar, la puntuación se guarda en Supabase. |
+| `/juegos/[id]/jugar` | Reproductor con teclado y controles táctiles. Hay cuatro juegos jugables: **ASTEROIDES**, **CASCADA**, **BLOQUE BUSTER** (también con ratón o dedo) y **SERPENTINA**. El resto muestra «PRÓXIMAMENTE». En la pantalla de inicio se elige el aspecto (CLÁSICO, NEÓN o RETRO), que se recuerda por juego. Al terminar, la puntuación se guarda en Supabase. |
 | `/salon-de-la-fama` | Leaderboard por juego con podio y top 12. |
 | `/about` | Página About con formulario de contacto que envía un correo real con Resend. |
 | `/api/health` | Comprueba la conexión con Supabase (`200 ok` / `503 error`). |
@@ -90,7 +90,18 @@ npx skills@latest add Klerith/fernando-skills
 | 08 | BLOQUE BUSTER jugable (con entrada de puntero) |
 | 09 | SERPENTINA jugable |
 | 10 | SERPENTINA: frutas en pixel art |
+| 11 | Sistema de skins (CLÁSICO, NEÓN y RETRO) y skins de BLOQUE BUSTER |
+| 12 | Skins de SERPENTINA |
+| 13 | Skins de ASTEROIDES |
+| 14 | Skins de CASCADA |
+| 15 | Skins obligatorias para todos los juegos |
 
 Para añadir un juego, la skill del proyecto `/add-game` escribe su spec (motor, registro, ficha en el catálogo y leaderboard), y `/spec-impl` la implementa. Puede partir de un juego de `references/started-games/` o de una descripción libre.
+
+Para decidir qué juego añadir, el agente `game-planner` (`.claude/agents/game-planner.md`) sugiere juegos, puntúa cómo encajan en la plataforma y recomienda uno. Solo sugiere: el diseño del juego se hace después con `/add-game`. Su memoria persistente es la tabla de `references/game-suggestions-todo.md`, con una fila por sugerencia (las de la gente y las suyas) y su estado, para no repetirse.
+
+Para una game jam, el agente `game-jam` (`.claude/agents/game-jam.md`) recibe un tema, inventa un juego original que encaje con él y escribe al menos dos specs completas en `specs/game-jam/<game-id>/`: la del juego jugable con su tablero de puntuaciones y una de seguimiento. Quedan en `Borrador` para revisarlas; para implementar una, se lleva a `specs/` con su número y se usa `/spec-impl`.
+
+El agente `skin-designer` (`.claude/agents/skin-designer.md`) revisa que cada juego jugable tenga al menos tres skins: CLÁSICO (por defecto, el aspecto de siempre), NEÓN y RETRO. Si a alguno le falta alguna, escribe la spec del cambio en `specs/` y la implementa en la misma pasada, comprobándola con lint, build y el navegador. Las skins solo cambian cómo se dibuja el juego, nunca la jugabilidad ni la puntuación. Su memoria persistente es la tabla de `references/game-with-themes.md`, con una fila por juego y una columna por skin, para no revisar cada vez los juegos que ya las tienen.
 
 Los diseños siguen la skill `/frontend-design`.
