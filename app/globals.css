@@ -1156,32 +1156,65 @@
   .pad-dpad { left: var(--pad-inset); }
   .pad-buttons { right: var(--pad-inset); }
   .pad-dpad, .pad-btn { pointer-events: auto; touch-action: none; }
-  .pad-dpad svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 5px rgba(0,245,255,0.3)); }
-  .pad-dpad:has(.held) svg { filter: drop-shadow(0 0 10px rgba(0,245,255,0.6)); }
-  .dpad-body { fill: rgba(0,0,0,0.4); }
-  .dpad-edge { fill: none; stroke: var(--cyan); stroke-width: 2; stroke-opacity: 0.8; vector-effect: non-scaling-stroke; }
-  .dpad-pivot { fill: none; stroke: var(--cyan); stroke-width: 1.5; stroke-opacity: 0.45; vector-effect: non-scaling-stroke; }
-  .dpad-arm rect { fill: transparent; }
-  .dpad-arm polygon { fill: var(--cyan); fill-opacity: 0.85; }
-  .dpad-arm.off polygon { fill: var(--ink-faint); fill-opacity: 0.6; }
-  /* Inverse video, like the active skin in ASPECTO */
-  .dpad-arm.held rect { fill: var(--cyan); }
-  .dpad-arm.held polygon { fill: var(--bg); fill-opacity: 1; }
-  /* Arcade buttons on the points of a diamond: a ring, a dark gap and a cap of the slot's color */
+  .touch-symbol { display: inline-block; width: 1em; height: 1em; vertical-align: -0.125em; }
+  /* Look of the Gamepad MK-II (SPEC 17, references/gamepad-assets/): separate keys around a hub
+     with a gem, and glossy arcade buttons. Both have a lower edge and sink into it when pressed.
+     Pressing is instant; nothing here uses filters, the canvas below repaints at 60 fps. */
+  .dpad-arm, .dpad-hub { position: absolute; width: 32%; height: 32%; display: grid; place-items: center; }
+  .dpad-arm {
+    --edge: calc(var(--pad) * 0.026);
+    border-radius: 20%; border: 1px solid rgba(230,233,255,0.22);
+    background: linear-gradient(180deg, rgba(38,38,54,0.58), rgba(10,10,18,0.58));
+    box-shadow: 0 var(--edge) 0 rgba(5,5,7,0.85), 0 var(--edge) 0 1px rgba(230,233,255,0.12), inset 0 1px 0 rgba(255,255,255,0.12);
+    color: var(--ink); font-size: calc(var(--pad) * 0.15);
+  }
+  .dpad-arm.up { left: 34%; top: 0; }
+  .dpad-arm.right { right: 0; top: 34%; }
+  .dpad-arm.down { left: 34%; bottom: 0; }
+  .dpad-arm.left { left: 0; top: 34%; }
+  .dpad-arm.off { color: var(--ink-faint); background: rgba(10,10,18,0.45); border-color: rgba(230,233,255,0.08); box-shadow: none; }
+  .dpad-arm.held {
+    transform: translateY(var(--edge)); color: var(--cyan); border-color: var(--cyan);
+    background: linear-gradient(180deg, rgba(8,42,54,0.9), rgba(3,16,22,0.9));
+    box-shadow: inset 0 0 14px rgba(0,245,255,0.5), 0 0 16px rgba(0,245,255,0.55);
+  }
+  .dpad-hub {
+    left: 34%; top: 34%; border-radius: 12%; border: 1px solid rgba(0,245,255,0.2);
+    background: radial-gradient(circle, rgba(24,24,34,0.6), rgba(8,8,13,0.6) 80%);
+  }
+  .dpad-hub::before {
+    content: ""; width: 28%; height: 28%; background: var(--cyan);
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    animation: pulse-led 2s ease-in-out infinite;
+  }
   .pad-btn {
     --cap: var(--magenta);
+    --edge: calc(var(--pad) * 0.034);
     position: absolute; width: 40%; aspect-ratio: 1; padding: 0;
     display: grid; place-items: center; border-radius: 50%;
-    font-family: system-ui, sans-serif; font-size: calc(var(--pad) * 0.21); line-height: 1;
-    color: var(--cap); background: color-mix(in srgb, var(--cap) 14%, transparent);
+    font-size: calc(var(--pad) * 0.2); line-height: 1; color: #fff;
     border: 2px solid var(--cap);
-    box-shadow: inset 0 0 0 3px rgba(0,0,0,0.55), 0 0 6px color-mix(in srgb, var(--cap) 35%, transparent);
+    background:
+      radial-gradient(circle at 32% 26%, rgba(255,255,255,0.4), transparent 48%),
+      radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--cap) 62%, transparent), color-mix(in srgb, var(--cap) 30%, rgba(5,5,7,0.85)) 75%);
+    box-shadow:
+      0 var(--edge) 0 rgba(5,5,7,0.9), 0 0 14px color-mix(in srgb, var(--cap) 40%, transparent),
+      inset 0 -3px 6px rgba(0,0,0,0.4);
+  }
+  .pad-btn::after {
+    content: ""; position: absolute; inset: -7px; border-radius: 50%;
+    border: 1px dashed var(--cap); opacity: 0; pointer-events: none;
   }
   .pad-btn.bottom { left: 30%; top: 60%; }
   .pad-btn.right { --cap: var(--yellow); left: 60%; top: 30%; }
   .pad-btn.left { --cap: var(--cyan); left: 0; top: 30%; }
   .pad-btn.top { --cap: var(--green); left: 30%; top: 0; }
-  .pad-btn.held { color: var(--bg); background: var(--cap); box-shadow: 0 0 18px color-mix(in srgb, var(--cap) 65%, transparent); }
+  .pad-btn.held {
+    z-index: 1; transform: translateY(var(--edge));
+    background: radial-gradient(circle at 50% 55%, var(--cap), color-mix(in srgb, var(--cap) 55%, #050507) 80%);
+    box-shadow: 0 0 26px color-mix(in srgb, var(--cap) 75%, transparent), inset 0 0 12px rgba(0,0,0,0.4);
+  }
+  .pad-btn.held::after { opacity: 1; }
 
   /* HUD skin (SPEC 16): read-only, chosen in ASPECTO */
   .hud-stat.skin .v {
@@ -1362,7 +1395,7 @@
 
   /* ===== ACTIVITY (leaderboard + ticker) ===== */
   .activity-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; }
-  @media (max-width: 900px) { .activity-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) { .activity-grid { grid-template-columns: minmax(0, 1fr); } }
   .activity-card { background: var(--bg-2); border: 1px solid var(--line); padding: 0; }
   .ac-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); min-width: 0; }
   .ac-title { font-size: 10px; letter-spacing: 0.1em; color: var(--cyan); text-shadow: 0 0 8px rgba(0,245,255,0.5); min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1558,6 +1591,21 @@
   .terminal-success.failed { border-color: var(--magenta); box-shadow: 0 0 22px rgba(255,0,110,0.25); }
   .term-body .error { margin-top: 12px; color: #ff5f56; text-shadow: 0 0 6px rgba(255,95,86,0.45); font-weight: 700; white-space: pre-wrap; }
   .hp-field { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+  /* Phones (SPEC 17) */
+  @media (max-width: 480px) {
+    .ac-title { white-space: normal; line-height: 1.5; }
+    /* In the hero, nothing sits on the buttons or shows through them */
+    .hero-scroll { position: static; transform: none; margin-top: 28px; }
+    .home-silos .s3, .home-silos .s4, .home-silos .s7 { display: none; }
+  }
+  /* Touch screens (SPEC 17): 40px to tap, and 16px fields because iOS zooms into smaller ones */
+  @media (pointer: coarse) {
+    .av-nav .logo, .hud-actions .btn, .player-skin, .lb-link { min-height: 40px; }
+    .lb-link { display: inline-flex; align-items: center; justify-content: center; }
+    .av-search input, .contact-form input, .contact-form textarea, .modal .input-row input { font-size: 16px; }
+    .av-search input { min-width: 0; letter-spacing: 0; }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

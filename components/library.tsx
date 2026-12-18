@@ -25,10 +25,10 @@ export function Library({ games, stats }: LibraryProps) {
   return (
     <>
       <div className="av-filters">
-        <div className="av-search">
-          <span className="ico">⌕</span>
+        <label className="av-search">
+          <span className="ico" aria-hidden="true">⌕</span>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar un juego por nombre…" />
-        </div>
+        </label>
         <div className="av-chips">
           {CATS.map((c) => (
             <button key={c} className={"chip" + (cat === c ? " active" : "")} onClick={() => setCat(c)}>

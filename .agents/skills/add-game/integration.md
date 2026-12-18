@@ -116,6 +116,7 @@ Por defecto **se adapta el juego**, no el contrato. Casos habituales:
 - `code` es `KeyboardEvent.code` (`ArrowLeft`, `Space`, `KeyZ`…). Nunca `KeyP`.
 - Lugar en el mando táctil (`touch`, SPEC 16, obligatorio): las direcciones van a la cruceta (`{ dpad: "left" }`) y el resto al rombo (`{ button: "bottom" }`). Cada lugar lo usa un solo control, así que caben como mucho 4 brazos y 4 botones; si hay más acciones, agruparlas. En el rombo, `bottom` es la acción principal, luego `right`, `left` y `top`. Los brazos sin acción salen apagados y los huecos del rombo sin acción no se dibujan.
 - El `touchLabel` de un control de la cruceta es la flecha de su brazo (◀ ▶ ▲ ▼), para que la lista de la pantalla de inicio coincida con el mando.
+- Los símbolos ▲ ▶ ▼ ◀ ● ⟳ ⤓ tienen dibujo en `components/player/touch-symbol.tsx` (SPEC 17). Si el juego necesita otro, añadirlo ahí: como texto depende de la fuente de cada teléfono.
 - `dpadDiagonals: true` solo si el juego necesita dos direcciones a la vez con un pulgar (rotar y propulsar en ASTEROIDES). Sin él, la cruceta pulsa solo el brazo dominante: en un juego de giros absolutos, como SERPENTINA, una diagonal encolaría dos giros.
 - Si el juego declara `pointer`, los toques que empiezan en el mando no llegan a `setPointer`. Arrastrar por el resto de la pantalla sí llega.
 - Mantener pulsado y soltar se comunica con `setInput`; el motor decide si una acción repite (con su propio temporizador, como el auto-repeat lateral de Tetris) o es de una pulsación.
