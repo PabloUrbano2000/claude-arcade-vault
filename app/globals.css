@@ -1113,6 +1113,20 @@
   .player-controls dt { color: var(--cyan); text-align: right; }
   .player-controls dd { margin: 0; color: var(--ink); letter-spacing: 0.08em; }
   .player-start-btn { background: none; border: 0; padding: 4px; cursor: pointer; font-size: clamp(11px, 3vw, 18px); line-height: 1.5; }
+  /* Skin selector (SPEC 11): a CRT monitor's on-screen menu, the active skin in inverse video.
+     It switches at once, like an OSD: nothing animates, and the yellow start prompt stays the loudest thing. */
+  .player-skins { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; margin: 0 0 clamp(12px, 4vw, 32px); cursor: default; }
+  .player-skins-label { font-family: var(--mono); font-size: clamp(10px, 1.6vw, 12px); color: var(--ink-dim); letter-spacing: 0.14em; }
+  .player-skins-options { display: inline-flex; border: 1px solid var(--ink-faint); background: rgba(0,0,0,0.55); }
+  .player-skin {
+    min-height: 32px; padding: 0 clamp(10px, 1.8vw, 16px);
+    font-family: var(--pixel); font-size: clamp(8px, 1.3vw, 10px); letter-spacing: 0.12em; line-height: 1;
+    color: var(--ink-dim); background: transparent; border: 0; cursor: pointer;
+  }
+  .player-skin + .player-skin { border-left: 1px solid var(--ink-faint); }
+  .player-skin:hover { color: var(--ink); }
+  .player-skin[aria-pressed="true"] { color: var(--bg); background: var(--cyan); box-shadow: 0 0 12px rgba(0,245,255,0.45); }
+  .player-skin:focus-visible { outline: 1px dashed var(--yellow); outline-offset: 3px; position: relative; z-index: 1; }
   /* Touch: buttons under the CRT, and the key list shows their symbols instead of keys */
   .touch-controls, .only-touch { display: none; }
   @media (pointer: coarse) {

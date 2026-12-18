@@ -1,10 +1,12 @@
 /**
  * SERPENTINA entities, designed from scratch for Arcade Vault (SPEC 09).
  * The grid fills the whole 800×600 play field: 40×30 cells of 20 units.
- * The fruits are pixel art from fruits.ts (SPEC 10).
+ * The fruits are pixel art from fruits.ts (SPEC 10). Colors, drawing sizes and glow come from the
+ * active skin's palette (skins.ts, SPEC 12), which only drawing reads.
  */
 
-import { FRUIT_SPRITES, type FruitKind } from "@/lib/games/serpentina/fruits";
+import { FRUIT_SPRITES, type FruitKind, type FruitSprite } from "@/lib/games/serpentina/fruits";
+import type { BiteWave, SerpentinaPalette } from "@/lib/games/serpentina/skins";
 
 /** Size of the play field in game units. CSS decides the visible size. */
 export const WIDTH = 800;
@@ -26,35 +28,18 @@ export const GROWTH = 1;
 /** Turns that can wait for the next steps. */
 export const TURN_QUEUE = 2;
 
-/** Arcade Vault palette: same values as the tokens in app/globals.css, which a canvas cannot read. */
-export const COLORS = {
-  body: "#00ff88", // --green (the game's catalog color)
-  head: "#9dffd0", // --green, lighter
-  crashed: "#ff3b5c", // neon red (CASCADA)
-  border: "rgba(0, 255, 136, 0.35)", // --green at 35 %
-  gridDot: "rgba(138, 143, 181, 0.15)", // --ink-dim at 15 %
-  eye: "#000",
-  background: "#000",
-} as const;
+// ── Drawing: shared by every skin; colors, sizes and glow that change come from the palette ──
 
-/** Segments: size inside their 20-unit cell (2 units of gap) and corner radius. */
-const SEGMENT = 18;
-const SEGMENT_RADIUS = 4;
-/** Eyes: size, distance ahead of the head's center and to each side of it. */
-const EYE_SIZE = 3;
+/** Eyes: distance ahead of the head's center and to each side of it. */
 const EYE_FORWARD = 4;
 const EYE_SPREAD = 4;
 /** Fruits: 10×10 pixels of 2 units fill their 20-unit cell. */
 const FRUIT_GRID = 10;
 const FRUIT_PIXEL = CELL / FRUIT_GRID;
-/** The fruit's halo beats between these two blurs, once every FRUIT_PULSE_PERIOD seconds. */
-const FRUIT_GLOW_MIN = 8;
-const FRUIT_GLOW_MAX = 16;
+/** The fruit's halo beats between the palette's two blurs once every FRUIT_PULSE_PERIOD seconds. */
 const FRUIT_PULSE_PERIOD = 0.8;
-/** Glow in game units, only on the head and the fruit (the body can be hundreds of segments). */
-const HEAD_GLOW = 14;
-const GRID_DOT = 2;
-const BORDER_WIDTH = 2;
+/** The last segment of a bite wave is this fraction of a segment's size (palette.biteWave). */
+const BITE_MIN_SCALE = 0.4;
 
 export type Direction = "up" | "down" | "left" | "right";
 
@@ -86,9 +71,12 @@ export class Snake {
   /** Cells still to grow: while > 0 the tail does not move. */
   private growth = 0;
 
-  constructor() {
+  /** Without `cells`, the starting snake: 3 cells in the middle, heading right. */
+  constructor(cells?: readonly Cell[]) {
     const head = { col: COLS / 2, row: ROWS / 2 }; // (20, 15)
-    this.cells = Array.from({ length: START_LENGTH }, (_, i) => ({ col: head.col - i, row: head.row }));
+    this.cells = cells
+      ? cells.map((c) => ({ ...c }))
+      : Array.from({ length: START_LENGTH }, (_, i) => ({ col: head.col - i, row: head.row }));
   }
 
   get head(): Cell {
@@ -135,34 +123,100 @@ export class Snake {
     return this.cells.some((c) => sameCell(c, cell));
   }
 
-  draw(ctx: CanvasRenderingContext2D) {
+  /** Bites running down the body: seconds since each one and the fruit eaten. Drawing only. */
+  private bites: { age: number; kind: FruitKind }[] = [];
+
+  /** A fruit has just been eaten. Drawing only (the bite wave of NEÓN): no rule of the game reads it. */
+  bite(kind: FruitKind) {
+    this.bites.push({ age: 0, kind });
+  }
+
+  /** Ages the bites and forgets the ones past the tail. Without a wave there is nothing to keep. */
+  update(dt: number, wave: BiteWave | null) {
+    if (!wave) {
+      this.bites = [];
+      return;
+    }
+    for (const b of this.bites) b.age += dt;
+    this.bites = this.bites.filter((b) => b.age * wave.speed - wave.length < this.cells.length);
+  }
+
+  draw(ctx: CanvasRenderingContext2D, palette: SerpentinaPalette) {
     ctx.save();
     // The whole body in one path and one fill, without glow: it can be hundreds of segments.
-    ctx.fillStyle = COLORS.body;
+    const { segmentSize: size, segmentRadius: radius } = palette;
+    ctx.fillStyle = palette.body;
     ctx.beginPath();
-    for (let i = this.cells.length - 1; i > 0; i--) segmentPath(ctx, this.cells[i]);
+    for (let i = this.cells.length - 1; i > 0; i--) segmentPath(ctx, this.cells[i], size, radius);
     ctx.fill();
 
-    neon(ctx, this.crashed ? COLORS.crashed : COLORS.head, HEAD_GLOW);
+    // NEÓN only: the eaten fruit's color and the tube, both under the head and without glow.
+    this.drawBites(ctx, palette);
+    this.drawCore(ctx, palette);
+
+    // The crashed head and its halo share one color.
+    const head = this.crashed ? palette.crashed : palette.head;
+    glow(ctx, head, this.crashed ? palette.crashed : palette.headGlowColor, palette.headGlow);
     ctx.beginPath();
-    segmentPath(ctx, this.head);
+    segmentPath(ctx, this.head, size, radius);
     ctx.fill();
     ctx.restore();
 
-    this.drawEyes(ctx);
+    this.drawEyes(ctx, palette);
+  }
+
+  /**
+   * Each bite's front moves from the head to the tail at `speed` segments per second, in the eaten
+   * fruit's body color: `length` segments, the front one at full size and the ones behind it
+   * shrinking to BITE_MIN_SCALE. Solid color, so it never blends into a muddy tone.
+   */
+  private drawBites(ctx: CanvasRenderingContext2D, palette: SerpentinaPalette) {
+    const wave = palette.biteWave;
+    if (!wave) return;
+    for (const { age, kind } of this.bites) {
+      const front = age * wave.speed;
+      const last = Math.min(this.cells.length - 1, Math.floor(front));
+      ctx.fillStyle = palette.fruits[kind].body;
+      ctx.beginPath();
+      // From index 1: the head is drawn on top anyway.
+      for (let i = Math.max(1, Math.ceil(front - wave.length)); i <= last; i++) {
+        const scale = BITE_MIN_SCALE + (1 - BITE_MIN_SCALE) * (1 - (front - i) / wave.length);
+        segmentPath(ctx, this.cells[i], palette.segmentSize * scale, palette.segmentRadius * scale);
+      }
+      ctx.fill();
+    }
+  }
+
+  /** A line through the cell centers, from the tail to the head, in one stroke (palette.bodyCore). */
+  private drawCore(ctx: CanvasRenderingContext2D, palette: SerpentinaPalette) {
+    const core = palette.bodyCore;
+    if (!core || this.cells.length < 2) return;
+    ctx.strokeStyle = core.color;
+    ctx.lineWidth = core.width;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    for (let i = this.cells.length - 1; i >= 0; i--) {
+      const x = this.cells[i].col * CELL + CELL / 2;
+      const y = this.cells[i].row * CELL + CELL / 2;
+      if (i === this.cells.length - 1) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
   }
 
   /** Two eyes near the front edge of the head, looking where it moves. */
-  private drawEyes(ctx: CanvasRenderingContext2D) {
+  private drawEyes(ctx: CanvasRenderingContext2D, palette: SerpentinaPalette) {
     const { dx, dy } = VECTORS[this.direction];
     const cx = this.head.col * CELL + CELL / 2;
     const cy = this.head.row * CELL + CELL / 2;
-    ctx.fillStyle = COLORS.eye;
+    const size = palette.eyeSize;
+    ctx.fillStyle = palette.eye;
     for (const side of [-1, 1]) {
       // Forward along the direction, sideways along its perpendicular (-dy, dx).
       const x = cx + dx * EYE_FORWARD - dy * EYE_SPREAD * side;
       const y = cy + dy * EYE_FORWARD + dx * EYE_SPREAD * side;
-      ctx.fillRect(x - EYE_SIZE / 2, y - EYE_SIZE / 2, EYE_SIZE, EYE_SIZE);
+      ctx.fillRect(x - size / 2, y - size / 2, size, size);
     }
   }
 }
@@ -183,18 +237,22 @@ export class Fruit {
   }
 
   /**
-   * One path and one fill per color, at most 4 per fruit. Only the body (the first color)
-   * gets the halo, so the shadows do not pile up; the size never changes, to keep it crisp.
+   * One path and one fill per part, at most 4 per fruit, in the palette's colors. Only the body
+   * (the first part) gets the halo, so the shadows do not pile up; the size never changes, to keep
+   * it crisp.
    */
-  draw(ctx: CanvasRenderingContext2D) {
-    const { pixels, colors, glow } = FRUIT_SPRITES[this.kind];
+  draw(ctx: CanvasRenderingContext2D, palette: SerpentinaPalette) {
+    const { pixels, parts }: FruitSprite = FRUIT_SPRITES[this.kind];
+    const colors: Readonly<Record<string, string>> = palette.fruits[this.kind];
     const beat = 0.5 + 0.5 * Math.sin((this.age / FRUIT_PULSE_PERIOD) * Math.PI * 2);
+    const blur = palette.fruitGlowMin + (palette.fruitGlowMax - palette.fruitGlowMin) * beat;
     const x0 = this.cell.col * CELL;
     const y0 = this.cell.row * CELL;
 
     ctx.save();
-    Object.entries(colors).forEach(([char, color], i) => {
-      if (i === 0) neon(ctx, glow, FRUIT_GLOW_MIN + (FRUIT_GLOW_MAX - FRUIT_GLOW_MIN) * beat);
+    for (const [char, part] of Object.entries(parts)) {
+      const color = colors[part];
+      if (part === "body") glow(ctx, color, color, blur);
       else {
         ctx.shadowBlur = 0;
         ctx.fillStyle = color;
@@ -206,7 +264,7 @@ export class Fruit {
         }
       });
       ctx.fill();
-    });
+    }
     ctx.restore();
   }
 }
@@ -221,40 +279,44 @@ export function freeCells(snake: Snake): Cell[] {
   return free;
 }
 
-/** Black field with a dot on every inner cell corner and a thin border around the grid. */
-export function drawGrid(ctx: CanvasRenderingContext2D) {
+/** The field with a dot on every inner cell corner and a border inside the grid's perimeter. */
+export function drawGrid(ctx: CanvasRenderingContext2D, palette: SerpentinaPalette) {
   ctx.save();
-  ctx.fillStyle = COLORS.background;
+  ctx.fillStyle = palette.background;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
   // All the dots in one path: about 1 100 rects, a single fill.
-  ctx.fillStyle = COLORS.gridDot;
+  const dot = palette.gridDotSize;
+  ctx.fillStyle = palette.gridDot;
   ctx.beginPath();
   for (let row = 1; row < ROWS; row++) {
     for (let col = 1; col < COLS; col++) {
-      ctx.rect(col * CELL - GRID_DOT / 2, row * CELL - GRID_DOT / 2, GRID_DOT, GRID_DOT);
+      ctx.rect(col * CELL - dot / 2, row * CELL - dot / 2, dot, dot);
     }
   }
   ctx.fill();
 
-  ctx.strokeStyle = COLORS.border;
-  ctx.lineWidth = BORDER_WIDTH;
-  ctx.strokeRect(BORDER_WIDTH / 2, BORDER_WIDTH / 2, WIDTH - BORDER_WIDTH, HEIGHT - BORDER_WIDTH);
+  // The stroke is centered on the path: half a border in keeps it inside the field.
+  const border = palette.borderWidth;
+  ctx.strokeStyle = palette.border;
+  ctx.lineWidth = border;
+  ctx.strokeRect(border / 2, border / 2, WIDTH - border, HEIGHT - border);
   ctx.restore();
 }
 
-/** Adds an 18×18 rounded square, centered in its cell, to the current path. */
-function segmentPath(ctx: CanvasRenderingContext2D, c: Cell) {
-  const inset = (CELL - SEGMENT) / 2;
-  ctx.roundRect(c.col * CELL + inset, c.row * CELL + inset, SEGMENT, SEGMENT, SEGMENT_RADIUS);
+/** Adds a rounded square, centered in its cell, to the current path. */
+function segmentPath(ctx: CanvasRenderingContext2D, c: Cell, size: number, radius: number) {
+  const inset = (CELL - size) / 2;
+  ctx.roundRect(c.col * CELL + inset, c.row * CELL + inset, size, size, radius);
 }
 
 /**
- * Sets the fill color with a neon halo around it. Call it between save() and restore().
- * shadowBlur ignores the canvas transform, so it is scaled by the pixel ratio here.
+ * Sets the fill color with a halo around it (none with blur 0). Call it between save() and
+ * restore(). shadowBlur ignores the canvas transform, so it is scaled by the pixel ratio here.
+ * Only the head and the fruit's body glow: the body can be hundreds of segments.
  */
-function neon(ctx: CanvasRenderingContext2D, color: string, blur: number) {
-  ctx.fillStyle = color;
+function glow(ctx: CanvasRenderingContext2D, fill: string, color: string, blur: number) {
+  ctx.fillStyle = fill;
   ctx.shadowColor = color;
   ctx.shadowBlur = blur * (ctx.canvas.width / WIDTH);
 }

@@ -1,6 +1,6 @@
 # Integración de un juego en Arcade Vault
 
-Reglas que toda spec generada por `/add-game` debe respetar. Salen de la SPEC 05 (reproductor y contrato), la SPEC 06 (catálogo, puntuaciones y leaderboard) y del código actual. Si el código ha cambiado desde que se escribió este archivo, manda el código: compruébalo antes de citarlo en la spec.
+Reglas que toda spec generada por `/add-game` debe respetar. Salen de la SPEC 05 (reproductor y contrato), la SPEC 06 (catálogo, puntuaciones y leaderboard), la SPEC 11 (skins) y del código actual. Si el código ha cambiado desde que se escribió este archivo, manda el código: compruébalo antes de citarlo en la spec.
 
 ---
 
@@ -8,7 +8,8 @@ Reglas que toda spec generada por `/add-game` debe respetar. Salen de la SPEC 05
 
 | Pieza | Dónde | Qué hace por el juego nuevo |
 | --- | --- | --- |
-| Reproductor | `components/player/game-player.tsx` | HUD (jugador, puntuación, vidas, nivel), CRT, pantalla de inicio con los controles, pausa con P, pausa automática al cambiar de pestaña o perder el foco, FIN y SALIR. |
+| Reproductor | `components/player/game-player.tsx` | HUD (jugador, puntuación, vidas, nivel), CRT, pantalla de inicio con los controles y el selector de skins (ASPECTO), pausa con P, pausa automática al cambiar de pestaña o perder el foco, FIN y SALIR. |
+| Skins | `components/player/skin-picker.tsx`, `use-game-skin.ts`, `lib/games/skin-storage.ts` | Selector en la pantalla de inicio y guardado por juego en `localStorage` (`av_skin:<gameId>`). El juego solo pone sus paletas y `setSkin` (ver «Skins»). |
 | Controles táctiles | `components/player/touch-controls.tsx` | Un botón por cada `GameControl`, solo con `(pointer: coarse)`. |
 | Modal de fin | `components/player/game-over-modal.tsx` | Nombre, GUARDAR PUNTUACIÓN, JUGAR DE NUEVO y VOLVER AL VAULT. Guarda la puntuación que muestra el HUD. |
 | Guardado | `app/juegos/[id]/jugar/actions.ts` (`saveScore`) | Valida con `scoreSchema` y **solo acepta ids que estén en el registro**. Inserta en `public.scores`. |
@@ -22,9 +23,11 @@ Consecuencia: **un juego queda integrado con su leaderboard cuando (1) su id exi
 ## Contrato (`lib/games/types.ts`)
 
 ```ts
+// Desde la SPEC 15, skins y setSkin son obligatorios: un juego sin sus tres skins no compila.
 interface GameModule<Action extends string = string> {
   controls: GameControl<Action>[];
   pointer?: GamePointer; // opcional (SPEC 08): el juego lee el puntero sobre el CRT
+  skins: GameSkins;      // SPEC 11: id → nombre en pantalla; clasico, neon y retro obligatorios
   create(canvas: HTMLCanvasElement, callbacks: GameCallbacks): GameEngine<Action>;
 }
 interface GameEngine<Action> {
@@ -35,6 +38,7 @@ interface GameEngine<Action> {
   setInput(action: Action, pressed: boolean): void;
   destroy(): void; // cancela el bucle; la instancia no se reutiliza
   setPointer?(x: number, y: number): void; // opcional (SPEC 08): fracción del canvas, 0–1; recorta el motor
+  setSkin(skin: string): void; // SPEC 11, obligatorio desde la SPEC 15: cambia el aspecto sin recrear el motor
 }
 interface GameCallbacks {
   onStats(stats: { score: number; lives: number; level: number }): void; // solo cuando cambia algo
@@ -54,6 +58,7 @@ Comportamiento del reproductor que condiciona al motor:
 - Al pausar y al perder el foco suelta todas las acciones con `setInput(action, false)`.
 - Las teclas de los controles se capturan con `preventDefault()`, así que flechas y Espacio no desplazan la página.
 - Si el módulo declara `pointer`, solo durante `playing` el reproductor pasa a `setPointer()` la posición del puntero principal (ratón, lápiz o dedo) sobre el CRT. También oculta el cursor y desactiva el desplazamiento táctil sobre el CRT (`.pointer-live`), y la pantalla de inicio añade la línea del puntero. El puntero no es una acción: no se suelta al pausar. Sin `pointer`, nada de esto ocurre. Referencia: `lib/games/bloque-buster/`.
+- La pantalla de inicio muestra el selector ASPECTO con las `skins` del módulo, y el reproductor llama a `setSkin(id)` justo después de crear el motor y cada vez que el jugador elige otra skin, **solo en `ready`**. El motor está parado en ese momento: `setSkin` tiene que redibujar el canvas. JUGAR DE NUEVO conserva la skin. Referencia: `lib/games/bloque-buster/`.
 
 ---
 
@@ -63,9 +68,10 @@ Implementación de referencia: `lib/games/asteroides/` (`entities.ts`, `engine.t
 
 ```
 lib/games/<id>/
-  entities.ts   // entidades y constantes; dibujan con draw(ctx)
+  entities.ts   // entidades y constantes; dibujan con draw(ctx, palette)
+  skins.ts      // <ID>_SKINS (nombres) y PALETTES: los únicos colores del juego (SPEC 11)
   engine.ts     // clase <Id>Engine implements GameEngine<<Id>Action>
-  index.ts      // export const <idCamel>: GameModule<<Id>Action> = { controls, create }
+  index.ts      // export const <idCamel>: GameModule<<Id>Action> = { controls, skins, create }
 ```
 
 - Sin React, sin listeners en `window` ni `document`, sin estado a nivel de módulo. Todo el estado vive en la instancia.
@@ -76,7 +82,7 @@ lib/games/<id>/
 - Constantes con los valores del original. Si alguna cambia para encajar en 800×600, la spec dice el valor nuevo y el motivo.
 - Puntos, vidas y nivel **solo en el HUD**, nunca en el canvas. Sí se dibujan en el canvas los indicadores propios del juego (siguiente pieza, contador de un power-up, líneas…).
 - Sin texto GAME OVER ni pausa en el canvas: los pone el reproductor.
-- El constructor dibuja un primer fotograma (fondo) para que el CRT no quede vacío.
+- El constructor dibuja un primer fotograma para que el CRT no quede vacío. Con skins, ese fotograma es una vista previa del juego (como el nivel 01 de BLOQUE BUSTER), para que el jugador vea la skin que elige.
 - Entradas de una pulsación (disparar, rotar, caída instantánea) se marcan al pasar de suelto a pulsado, no mientras se mantiene, como `firePressed` en Asteroides.
 
 ---
@@ -113,10 +119,36 @@ Por defecto **se adapta el juego**, no el contrato. Casos habituales:
 
 ## Estética
 
-- Fondo negro. Paleta de `app/globals.css`: `--cyan #00f5ff`, `--magenta #ff006e`, `--yellow #f5ff00`, `--green #00ff88` (más naranja `#ff8200` como acento, como la llama de Asteroides).
+- CLÁSICO (la skin por defecto): fondo negro y paleta de `app/globals.css`: `--cyan #00f5ff`, `--magenta #ff006e`, `--yellow #f5ff00`, `--green #00ff88` (más naranja `#ff8200` como acento, como la llama de Asteroides).
 - Brillo neón con `shadowBlur` en las entidades principales; sin brillo en partículas ni en elementos muy numerosos (rendimiento en móvil).
-- Colores en una constante `COLORS` de `entities.ts`, con un comentario que diga la variable CSS de origen.
+- Colores en las paletas de `skins.ts`, con un comentario que diga la variable CSS de origen en CLÁSICO. Fuera de `skins.ts`, el código del juego no tiene `#rgb`, `#rrggbb`, `rgb(`, `rgba(` ni `hsl(`.
 - Los pasos visuales de la spec indican usar `/frontend-design` (CLAUDE.md).
+
+---
+
+## Skins (obligatorio)
+
+Todo juego nuevo sale con sus tres skins desde su primera spec (SPEC 11). Implementación de referencia: `lib/games/bloque-buster/skins.ts`.
+
+| Id | Nombre en pantalla | Qué es |
+| --- | --- | --- |
+| `clasico` | CLÁSICO | La de por defecto: el aspecto del juego con la paleta de arriba. |
+| `neon` | NEÓN | CLÁSICO subido de tono: colores más saturados, halos más intensos y algún efecto de luz propio del juego (estela, destello o pulso). |
+| `retro` | RETRO | Fósforo de un monitor CRT antiguo: un solo tono (verde o ámbar) en varios niveles de brillo, sin halo, con trazos gruesos alineados a la cuadrícula y sin degradados. |
+
+Reglas:
+
+- **Solo cambian el dibujo del canvas**: colores, brillo, grosor de trazo, fondo del canvas y efectos. Nunca tamaños de colisión, velocidades, tiempos, aleatoriedad, puntuación, vidas, niveles ni controles: todas las skins compiten en el mismo leaderboard.
+- **Lo que hay que distinguir para jugar se sigue distinguiendo** en las tres. En RETRO, con un solo tono, por brillo, forma o patrón.
+- **Paletas tipadas.** `skins.ts` exporta `<ID>_SKINS = { clasico: "CLÁSICO", neon: "NEÓN", retro: "RETRO" } as const satisfies GameSkins` y `PALETTES: Readonly<Record<<Id>Skin, <Id>Palette>>`, con las mismas claves en las tres. Falta una skin o una clave y no compila.
+- **El motor lee la paleta activa** y las entidades la reciben en `draw(ctx, palette)`. `setSkin(id)` cambia la paleta (un id desconocido es CLÁSICO) y redibuja si el bucle está parado.
+- **Pixel art con paleta** (SPEC 12). Si el juego dibuja matrices de píxeles, como las frutas de SERPENTINA, la matriz se queda en su archivo con un carácter por parte (`parts`: cuerpo, hoja, brillo…) y la paleta da el color de cada parte, tipada para que falte una parte y no compile. Las matrices no cambian con la skin. En RETRO, cada matriz se distingue por su silueta y por el brillo de sus partes. Referencia: `lib/games/serpentina/fruits.ts` y `lib/games/serpentina/skins.ts`.
+- **Estado de dibujo aparte.** Estelas, destellos o pulsos viven en la instancia, avanzan con `dt` y ninguna regla del juego los lee.
+- **Presupuesto de brillo.** `shadowBlur` solo en las entidades principales, en las tres skins. En NEÓN, como mucho el doble que en CLÁSICO. RETRO, sin `shadowBlur`.
+- **Arte propio** dibujado en el canvas (SPEC 10), sin imitar el aspecto de un juego comercial.
+- El HUD, el marco CRT y el resto de la página no cambian con la skin.
+- La spec del juego lleva una tabla «Colores» con las claves de la paleta y una columna por skin, y sus criterios comprueban las tres skins en el navegador.
+- `references/game-with-themes.md` es la tabla del agente `skin-designer`: al hacer jugable un juego, pídele que lo revise.
 
 ---
 

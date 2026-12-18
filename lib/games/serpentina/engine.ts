@@ -1,5 +1,4 @@
 import {
-  COLORS,
   Fruit,
   GROWTH,
   HEIGHT,
@@ -12,9 +11,11 @@ import {
   freeCells,
   sameCell,
   speedFor,
+  type Cell,
   type Direction,
 } from "@/lib/games/serpentina/entities";
-import { nextFruitKind } from "@/lib/games/serpentina/fruits";
+import { FRUIT_KINDS, nextFruitKind } from "@/lib/games/serpentina/fruits";
+import { PALETTES, paletteFor, type SerpentinaPalette } from "@/lib/games/serpentina/skins";
 import type { GameCallbacks, GameEngine, GameStats } from "@/lib/games/types";
 
 /** Each action turns the snake towards its direction. */
@@ -23,13 +24,31 @@ export type SerpentinaAction = Direction;
 const MAX_FRAME_TIME = 0.05;
 const MAX_PIXEL_RATIO = 2;
 
-/** "idle" = no run started yet. */
+/**
+ * Start-screen preview (SPEC 12), below the start screen's text: a 4-cell snake heading right to
+ * the 6 fruits in a row, centered on the canvas (columns 9 to 30). Fixed: it never draws a random
+ * number, so the fruits of the run are the same as without it.
+ */
+const PREVIEW_ROW = 27;
+const PREVIEW_SNAKE: readonly Cell[] = [12, 11, 10, 9].map((col) => ({ col, row: PREVIEW_ROW }));
+const PREVIEW_FIRST_FRUIT_COL = 15;
+const PREVIEW_FRUIT_GAP = 3;
+
+/** "idle" = no run started yet: the start screen, which previews the active skin. */
 type State = "idle" | "playing" | "gameover";
 
 export class SerpentinaEngine implements GameEngine<SerpentinaAction> {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly callbacks: GameCallbacks;
+
+  /** Active skin (SPEC 12). Only drawing reads it. */
+  private palette: SerpentinaPalette = PALETTES.clasico;
+  /** What the start screen shows. Never part of a run. */
+  private readonly previewSnake = new Snake(PREVIEW_SNAKE);
+  private readonly previewFruits = FRUIT_KINDS.map(
+    (kind, i) => new Fruit({ col: PREVIEW_FIRST_FRUIT_COL + i * PREVIEW_FRUIT_GAP, row: PREVIEW_ROW }, kind),
+  );
 
   private state: State = "idle";
   private snake = new Snake();
@@ -61,7 +80,14 @@ export class SerpentinaEngine implements GameEngine<SerpentinaAction> {
     this.ctx = ctx;
     this.callbacks = callbacks;
     this.resize();
+    // Preview for the start screen, with CLÁSICO until the player sets the chosen skin.
     this.draw();
+  }
+
+  /** Switches the look without touching the run, and redraws now if the loop is stopped. */
+  setSkin(skin: string) {
+    this.palette = paletteFor(skin);
+    if (this.frame === null) this.draw();
   }
 
   start() {
@@ -146,6 +172,8 @@ export class SerpentinaEngine implements GameEngine<SerpentinaAction> {
 
   private update(dt: number) {
     this.fruit?.update(dt);
+    // Drawing only: the bite waves follow the body and never feed back into the game.
+    this.snake.update(dt, this.palette.biteWave);
     this.stepTimer += dt;
     // Every step that fits in this frame, so the speed does not depend on the frame rate.
     while (this.state === "playing") {
@@ -173,6 +201,7 @@ export class SerpentinaEngine implements GameEngine<SerpentinaAction> {
     this.snake.advance(next);
     if (!eating) return;
 
+    if (this.fruit) this.snake.bite(this.fruit.kind); // drawing only: the bite wave of NEÓN
     this.fruitsEaten++;
     this.score += POINTS_PER_FRUIT;
     this.spawnFruit();
@@ -213,17 +242,17 @@ export class SerpentinaEngine implements GameEngine<SerpentinaAction> {
   }
 
   private draw() {
-    const { ctx } = this;
+    const { ctx, palette } = this;
+    drawGrid(ctx, palette);
+
     if (this.state === "idle") {
-      ctx.fillStyle = COLORS.background;
-      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+      for (const fruit of this.previewFruits) fruit.draw(ctx, palette);
+      this.previewSnake.draw(ctx, palette);
       return;
     }
 
-    drawGrid(ctx);
-
     // Score, lives and level live in the platform HUD.
-    this.fruit?.draw(ctx);
-    this.snake.draw(ctx);
+    this.fruit?.draw(ctx, palette);
+    this.snake.draw(ctx, palette);
   }
 }

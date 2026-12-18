@@ -1,7 +1,6 @@
 import {
   Ball,
   Block,
-  COLORS,
   Explosion,
   HEIGHT,
   LIVES,
@@ -13,6 +12,7 @@ import {
   overlaps,
 } from "@/lib/games/bloque-buster/entities";
 import { LEVELS } from "@/lib/games/bloque-buster/levels";
+import { PALETTES, paletteFor, type BloqueBusterPalette } from "@/lib/games/bloque-buster/skins";
 import type { GameCallbacks, GameEngine, GameStats } from "@/lib/games/types";
 
 export type BloqueBusterAction = "left" | "right";
@@ -25,13 +25,16 @@ const MAX_FRAME_TIME = 0.05;
 const MAX_STEP = 1 / 120;
 const MAX_PIXEL_RATIO = 2;
 
-/** "idle" = no run started yet. */
+/** "idle" = no run started yet: the start screen, which previews level 1 with the active skin. */
 type State = "idle" | "playing" | "gameover";
 
 export class BloqueBusterEngine implements GameEngine<BloqueBusterAction> {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly callbacks: GameCallbacks;
+
+  /** Active skin (SPEC 11). Only drawing reads it. */
+  private palette: BloqueBusterPalette = PALETTES.clasico;
 
   private state: State = "idle";
   private paddle = new Paddle();
@@ -56,7 +59,15 @@ export class BloqueBusterEngine implements GameEngine<BloqueBusterAction> {
     this.ctx = ctx;
     this.callbacks = callbacks;
     this.resize();
+    // Preview for the start screen: level 1 with the paddle centered and the ball ready to serve.
+    this.loadLevel(1);
     this.draw();
+  }
+
+  /** Switches the look without touching the run, and redraws now if the loop is stopped. */
+  setSkin(skin: string) {
+    this.palette = paletteFor(skin);
+    if (this.frame === null) this.draw();
   }
 
   start() {
@@ -128,11 +139,16 @@ export class BloqueBusterEngine implements GameEngine<BloqueBusterAction> {
   private update(dt: number) {
     for (const e of this.explosions) e.update(dt);
     this.explosions = this.explosions.filter((e) => !e.done);
+    this.paddle.update(dt);
 
     const steps = Math.ceil(dt / MAX_STEP);
     for (let i = 0; i < steps && this.state === "playing"; i++) this.step(dt / steps);
 
-    if (this.state === "playing") this.emitStats();
+    if (this.state === "playing") {
+      // The trail only draws: it follows the ball after physics and never feeds back into it.
+      this.ball.trace(dt, this.palette.ballTrail?.time ?? 0);
+      this.emitStats();
+    }
   }
 
   /** One physics step, in the same order as update() in the original. */
@@ -169,6 +185,7 @@ export class BloqueBusterEngine implements GameEngine<BloqueBusterAction> {
     ) {
       ball.y = paddle.y - ball.h;
       ball.vy = -Math.abs(ball.vy);
+      paddle.hit(); // drawing only: the hit glow of NEÓN
     }
 
     // Blocks: one per step
@@ -231,15 +248,14 @@ export class BloqueBusterEngine implements GameEngine<BloqueBusterAction> {
   }
 
   private draw() {
-    const { ctx } = this;
-    ctx.fillStyle = COLORS.background;
+    const { ctx, palette } = this;
+    ctx.fillStyle = palette.background;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    if (this.state === "idle") return;
 
     // Score, lives and level live in the platform HUD.
-    for (const b of this.blocks) if (b.alive) b.draw(ctx);
-    for (const e of this.explosions) e.draw(ctx);
-    this.paddle.draw(ctx);
-    this.ball.draw(ctx);
+    for (const b of this.blocks) if (b.alive) b.draw(ctx, palette);
+    for (const e of this.explosions) e.draw(ctx, palette);
+    this.paddle.draw(ctx, palette);
+    this.ball.draw(ctx, palette);
   }
 }

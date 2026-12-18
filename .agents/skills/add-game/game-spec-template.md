@@ -6,6 +6,8 @@ Los pasos y criterios marcados como **fijos** van siempre, adaptando solo los no
 
 **Requisito:** el plan tiene siempre los dos bloques, `[JUEGO]` y `[PUNTUACIONES]`, y los criterios incluyen la sección «Tablero de puntuaciones» completa. Ninguno se quita ni se aplaza a otra spec.
 
+**Requisito (SPEC 11):** el juego sale con sus tres skins, CLÁSICO (por defecto), NEÓN y RETRO, desde esta primera spec: alcance, tabla «Colores» con una columna por skin, paso de estética y criterios «Skins». Las reglas están en la sección «Skins (obligatorio)» de `integration.md`.
+
 ---
 
 ```markdown
@@ -34,6 +36,7 @@ Los pasos y criterios marcados como **fijos** van siempre, adaptando solo los no
 - <Mecánicas que entran, con sus números: vidas, niveles, puntuación, power-ups…>
 - <Adaptación al espacio 800×600.>
 - Estética neón con la paleta de Arcade Vault.
+- Tres skins en `lib/games/<id>/skins.ts`: CLÁSICO (por defecto, la estética de arriba), NEÓN (<efecto de luz propio: estela, destello o pulso>) y RETRO (fósforo <verde/ámbar>, <cómo se distinguen las entidades: brillo, forma o patrón>).
 - Controles de teclado y botones táctiles.
 - Registro en `lib/games/registry.ts`, que activa el reproductor en `/juegos/<id>/jugar`.
 
@@ -47,6 +50,7 @@ Los pasos y criterios marcados como **fijos** van siempre, adaptando solo los no
 **Fuera de alcance (para specs futuras):**
 
 - <Lo que el original tiene y no entra: sonido, sprites, selector de nivel, temas, récords locales…>
+- Skins más allá de las tres obligatorias, y cambiar la skin durante la partida.
 - Cambios en el código del reproductor, el modal de fin, `saveScore`, `lib/catalog.ts` o las vistas: el tablero del juego usa el genérico de la SPEC 06 y aquí se verifica. <Quitar esta línea si se amplía el contrato o el tablero.>
 - Otros juegos del catálogo.
 - Tests automatizados.
@@ -65,7 +69,7 @@ Los pasos y criterios marcados como **fijos** van siempre, adaptando solo los no
 \`\`\`ts
 // lib/games/<id>/index.ts
 export type <Id>Action = "<acción>" | "<acción>";
-export const <idCamel>: GameModule<<Id>Action>;
+export const <idCamel>: GameModule<<Id>Action>; // skins: <ID>_SKINS (skins.ts)
 \`\`\`
 
 | Acción | Tecla (`code`) | `keyLabel` | `label` | `touchLabel` |
@@ -83,6 +87,17 @@ export const <idCamel>: GameModule<<Id>Action>;
 
 <Tabla o lista con los valores del original (velocidades, tamaños, tiempos, puntos). Señalar los que cambian para encajar en 800×600 y por qué.>
 
+### Colores
+
+Paletas de `lib/games/<id>/skins.ts` (`<Id>Palette`, las mismas claves en las tres). CLÁSICO dice la variable CSS de origen.
+
+| Clave | CLÁSICO | NEÓN | RETRO |
+| --- | --- | --- | --- |
+| `background` | `#000` | <fondo> | <tono más oscuro del fósforo> |
+| `<entidad>` | `<color>` (`--cyan`) | <más saturado> | <nivel de brillo> |
+| `<entidad>Glow` | `<n>` | <como mucho 2 × CLÁSICO> | `0` |
+| <efectos: estela, destello, patrón, forma…> | <ninguno> | <el de NEÓN> | <el de RETRO> |
+
 ### Convenciones
 
 - Espacio de juego de 800×600 unidades. <Dónde va el tablero y los paneles.>
@@ -98,10 +113,10 @@ Antes de escribir código, consultar en `node_modules/next/dist/docs/` lo que se
 Los pasos van marcados con su bloque. Los dos bloques son obligatorios.
 
 1. **[PUNTUACIONES] Catálogo.** <Crear la migración y aplicarla con el MCP, revisar `get_advisors` y comprobar con `execute_sql`. Añadir `.cover-<id>` en `app/globals.css`. / O bien: confirmar que la fila `<id>` existe y no hay cambios.> Verificación: `/juegos/<id>` muestra <título, textos y portada> y `/juegos/<id>/jugar` sigue en PRÓXIMAMENTE.
-2. **[JUEGO] Entidades.** Crear `lib/games/<id>/entities.ts` con <entidades>, `WIDTH`, `HEIGHT`, `COLORS` y las constantes. Verificación: `npm run lint` pasa.
-3. **[JUEGO] Motor.** Crear `lib/games/<id>/engine.ts` con `<Id>Engine implements GameEngine<<Id>Action>`: estado en la instancia, bucle con `dt`, <colisiones/reglas>, niveles, `onStats` solo al cambiar y `onStats` final antes de `onGameOver`. Resolución con `devicePixelRatio` hasta 2. Sin puntos, vidas ni nivel en el canvas. Verificación: `npm run build` pasa.
-4. **[JUEGO] Módulo y registro.** Crear `lib/games/<id>/index.ts` con los controles y `create()`, y añadirlo a `MODULES` en `lib/games/registry.ts`. Verificación: `/juegos/<id>/jugar` muestra el reproductor con los controles y se puede jugar una partida completa con teclado.
-5. **[JUEGO] Estética.** <Colores por entidad, brillo neón, paneles del canvas.> Verificación: en pantalla, con los colores de la spec.
+2. **[JUEGO] Entidades y paletas.** Crear `lib/games/<id>/skins.ts` con `<ID>_SKINS` y `PALETTES` (tabla «Colores»), y `lib/games/<id>/entities.ts` con <entidades>, `WIDTH`, `HEIGHT` y las constantes; las entidades dibujan con `draw(ctx, palette)`. Verificación: `npm run lint` pasa.
+3. **[JUEGO] Motor.** Crear `lib/games/<id>/engine.ts` con `<Id>Engine implements GameEngine<<Id>Action>`: estado en la instancia, bucle con `dt`, <colisiones/reglas>, niveles, `onStats` solo al cambiar y `onStats` final antes de `onGameOver`. Resolución con `devicePixelRatio` hasta 2. Sin puntos, vidas ni nivel en el canvas. Paleta activa y `setSkin(id)`, que redibuja si el bucle está parado; el constructor dibuja una vista previa. Verificación: `npm run build` pasa.
+4. **[JUEGO] Módulo y registro.** Crear `lib/games/<id>/index.ts` con los controles, `skins` y `create()`, y añadirlo a `MODULES` en `lib/games/registry.ts`. Verificación: `/juegos/<id>/jugar` muestra el reproductor con los controles y el selector ASPECTO, y se puede jugar una partida completa con teclado.
+5. **[JUEGO] Estética y skins.** <Colores por entidad, brillo neón, paneles del canvas. Efectos de NEÓN y de RETRO.> Verificación: una captura por skin en partida, con los colores de la tabla «Colores», y `grep -nE "#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(" lib/games/<id>` solo encuentra `skins.ts`.
 6. **[PUNTUACIONES] Tablero de puntuaciones.** Con el contrato actual no requiere código nuevo: la fila en `games` y el módulo registrado activan `saveScore` y el leaderboard. <Si se amplía el tablero, describir aquí los cambios.> Verificación, pieza por pieza:
    - Sin puntuaciones: la ficha muestra «SÉ EL PRIMERO» y «—» en «Mejor global» y «Partidas», la tarjeta de `/games` muestra «—» y la pestaña del Salón muestra el podio con «---».
    - Guardar una partida desde el modal inserta exactamente una fila con `game_id = '<id>'` y `user_id` nulo (`execute_sql`).
@@ -128,6 +143,15 @@ Los pasos van marcados con su bloque. Los dos bloques son obligatorios.
 - [ ] <Cuándo sube el nivel y qué cambia.>
 - [ ] Puntos, vidas y nivel solo se ven en el HUD, no en el canvas.
 - [ ] <Colores de las entidades principales.>
+
+**Skins** (fijos)
+
+- [ ] La pantalla de inicio muestra ASPECTO con CLÁSICO, NEÓN y RETRO, con CLÁSICO marcada si no hay nada guardado.
+- [ ] Elegir una skin redibuja la vista previa y no arranca la partida, y la elección sobrevive a la recarga (`av_skin:<id>`).
+- [ ] Una partida en cada skin se ve con los colores de la tabla «Colores» y la consola sin errores.
+- [ ] En RETRO, <las entidades que hay que distinguir> se distinguen por brillo, forma o patrón.
+- [ ] Puntos, velocidades, colisiones y controles son los mismos en las tres skins.
+- [ ] Quitar `retro` de `<ID>_SKINS` o de `PALETTES` hace fallar `npm run build`.
 
 **Pausa y salida** (fijos)
 
@@ -169,6 +193,7 @@ Los pasos van marcados con su bloque. Los dos bloques son obligatorios.
 - **Sí:** <significado de vidas y nivel en el HUD>.
 - **No:** <cada mecánica del original que queda fuera, con su motivo>.
 - **Sí:** estética neón con las formas del original. La jugabilidad no cambia.
+- **Sí:** tres skins desde esta spec (SPEC 11). NEÓN con <efecto> y RETRO en <verde/ámbar>, <motivo>. Ninguna cambia la jugabilidad.
 
 ---
 
