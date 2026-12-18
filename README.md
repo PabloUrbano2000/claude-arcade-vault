@@ -9,7 +9,7 @@ Plataforma para jugar clásicos arcade en el navegador y competir por la mayor p
 | `/` | Landing (hero, juegos destacados, features). Las secciones «Últimas puntuaciones» y «Top jugadores» siguen simuladas. |
 | `/games` | Biblioteca con filtro por categoría y mejor puntuación real de cada juego. |
 | `/juegos/[id]` | Ficha del juego: mejor global, partidas y top 10 reales desde Supabase. |
-| `/juegos/[id]/jugar` | Reproductor con teclado y controles táctiles. Hay cuatro juegos jugables: **ASTEROIDES**, **CASCADA**, **BLOQUE BUSTER** (también con ratón o dedo) y **SERPENTINA**. El resto muestra «PRÓXIMAMENTE». En la pantalla de inicio se elige el aspecto (CLÁSICO, NEÓN o RETRO), que se recuerda por juego. Al terminar, la puntuación se guarda en Supabase. |
+| `/juegos/[id]/jugar` | Reproductor con teclado y, en móvil, un mando táctil sobre la pantalla (cruceta y botones). Hay cuatro juegos jugables: **ASTEROIDES**, **CASCADA**, **BLOQUE BUSTER** (también con ratón o dedo) y **SERPENTINA**. El resto muestra «PRÓXIMAMENTE». En la pantalla de inicio se elige el aspecto (CLÁSICO, NEÓN o RETRO), que se recuerda por juego. Al terminar, la puntuación se guarda en Supabase. |
 | `/salon-de-la-fama` | Leaderboard por juego con podio y top 12. |
 | `/about` | Página About con formulario de contacto que envía un correo real con Resend. |
 | `/api/health` | Comprueba la conexión con Supabase (`200 ok` / `503 error`). |

@@ -6,8 +6,8 @@ export type { BloqueBusterAction };
 
 export const bloqueBuster: GameModule<BloqueBusterAction> = {
   controls: [
-    { action: "left", code: "ArrowLeft", keyLabel: "←", label: "MOVER IZQUIERDA", touchLabel: "◀" },
-    { action: "right", code: "ArrowRight", keyLabel: "→", label: "MOVER DERECHA", touchLabel: "▶" },
+    { action: "left", code: "ArrowLeft", keyLabel: "←", label: "MOVER IZQUIERDA", touchLabel: "◀", touch: { dpad: "left" } },
+    { action: "right", code: "ArrowRight", keyLabel: "→", label: "MOVER DERECHA", touchLabel: "▶", touch: { dpad: "right" } },
   ],
   pointer: { keyLabel: "RATÓN", touchLabel: "DEDO", label: "MOVER PALA" },
   skins: BLOQUE_BUSTER_SKINS,

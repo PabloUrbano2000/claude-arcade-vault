@@ -75,7 +75,7 @@ Cubre siempre:
 1. **Catálogo.** El id propuesto (existente o nuevo) y si se actualizan los textos de la ficha.
 2. **Encaje en 800×600 (4:3).** Cómo se coloca el juego en el espacio lógico. Ejemplo: un tablero vertical centrado con paneles laterales dibujados en el canvas.
 3. **HUD.** Qué significan `lives` y `level` en este juego. Si no tiene vidas, propone `lives: 1` durante la partida.
-4. **Controles.** La tabla acción → tecla → etiqueta → símbolo táctil. P está reservada para la pausa y Espacio arranca la partida en `ready`. Si el original usa ratón, cómo se traduce a acciones.
+4. **Controles.** La tabla acción → tecla → etiqueta → símbolo táctil → lugar en el mando táctil (brazo de la cruceta o hueco del rombo, SPEC 16), y si la cruceta necesita diagonales. P está reservada para la pausa y Espacio arranca la partida en `ready`. Si el original usa ratón, cómo se traduce a acciones.
 5. **Mecánicas.** Qué entra del original y qué queda fuera (sonido, sprites, selector de nivel, temas claro/oscuro, récords locales, pantalla de victoria…).
 6. **Fin de partida.** Qué dispara `onGameOver`: última vida, tablero lleno, victoria final, FIN.
 7. **Estética.** Color neón de cada entidad con la paleta del repo.

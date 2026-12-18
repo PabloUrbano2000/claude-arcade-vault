@@ -176,6 +176,12 @@ export function GamePlayer({ game }: { game: Game }) {
             <div className="l">Nivel</div>
             <div className="v">{String(stats.level).padStart(2, "0")}</div>
           </div>
+          {gameModule && (
+            <div className="hud-stat skin">
+              <div className="l">Skin</div>
+              <div className="v">{gameModule.skins[skin] ?? gameModule.skins.clasico}</div>
+            </div>
+          )}
         </div>
         <div className="hud-actions">
           <button type="button" className="btn yellow" onClick={phase === "paused" ? resume : pause} disabled={!inRun}>
@@ -199,6 +205,15 @@ export function GamePlayer({ game }: { game: Game }) {
           onPointerMove={pointerLive ? onPointer : undefined}
         >
           <canvas ref={canvasRef} className="player-canvas" role="img" aria-label={`Pantalla de ${game.title}`} />
+
+          {/* SPEC 16: only while playing. Pausing releases every action and unmounts it. */}
+          {phase === "playing" && gameModule && (
+            <TouchControls
+              controls={gameModule.controls}
+              diagonals={gameModule.dpadDiagonals ?? false}
+              onInput={(action, pressed) => engineRef.current?.setInput(action, pressed)}
+            />
+          )}
 
           {phase === "ready" && (
             <div className="crt-content player-overlay player-start" onClick={start}>
@@ -251,16 +266,6 @@ export function GamePlayer({ game }: { game: Game }) {
           <span>CARGA · 1MB</span>
         </div>
       </div>
-
-      {gameModule && (
-        <TouchControls
-          // Remounts when the run stops: a disabled button never reports its release.
-          key={phase === "playing" ? "live" : "idle"}
-          controls={gameModule.controls}
-          disabled={phase !== "playing"}
-          onInput={(action, pressed) => engineRef.current?.setInput(action, pressed)}
-        />
-      )}
 
       {phase === "over" && <GameOverModal gameId={game.id} score={stats.score} onRestart={start} />}
     </div>
