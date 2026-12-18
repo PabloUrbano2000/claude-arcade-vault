@@ -56,6 +56,18 @@ export interface GameEngine<Action extends string = string> {
   setSkin(skin: string): void;
 }
 
+/** Arm of the touch d-pad (SPEC 16). */
+export type DpadArm = "up" | "down" | "left" | "right";
+
+/**
+ * Slot of the touch button diamond (SPEC 16). bottom is the main action, then right, left
+ * and top, like the face buttons of a gamepad.
+ */
+export type ButtonSlot = "bottom" | "right" | "left" | "top";
+
+/** Where a control sits on the touch gamepad (SPEC 16). */
+export type TouchPlace = { dpad: DpadArm } | { button: ButtonSlot };
+
 export interface GameControl<Action extends string = string> {
   action: Action;
   /** KeyboardEvent.code */
@@ -64,8 +76,10 @@ export interface GameControl<Action extends string = string> {
   keyLabel: string;
   /** What it does, e.g. "ROTAR" */
   label: string;
-  /** Symbol on the touch button */
+  /** Symbol on its touch button and in the start screen's list. On the d-pad, the arrow of its arm. */
   touchLabel: string;
+  /** SPEC 16. Where it goes on the touch gamepad. Each place is used by one control only. */
+  touch: TouchPlace;
 }
 
 /** How the start screen describes the pointer input, e.g. "RATÓN" · "MOVER PALA". */
@@ -82,6 +96,11 @@ export interface GameModule<Action extends string = string> {
   controls: GameControl<Action>[];
   /** Optional (SPEC 08). Declares that the game reads the pointer over the CRT. */
   pointer?: GamePointer;
+  /**
+   * Optional (SPEC 16). In its corners the touch d-pad presses both arms (diagonals).
+   * Without it, only the dominant arm.
+   */
+  dpadDiagonals?: boolean;
   /** SPEC 11, required since SPEC 15: the three required skins, and maybe more. */
   skins: GameSkins;
   create(canvas: HTMLCanvasElement, callbacks: GameCallbacks): GameEngine<Action>;

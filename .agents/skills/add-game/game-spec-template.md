@@ -37,7 +37,7 @@ Los pasos y criterios marcados como **fijos** van siempre, adaptando solo los no
 - <Adaptación al espacio 800×600.>
 - Estética neón con la paleta de Arcade Vault.
 - Tres skins en `lib/games/<id>/skins.ts`: CLÁSICO (por defecto, la estética de arriba), NEÓN (<efecto de luz propio: estela, destello o pulso>) y RETRO (fósforo <verde/ámbar>, <cómo se distinguen las entidades: brillo, forma o patrón>).
-- Controles de teclado y botones táctiles.
+- Controles de teclado y lugar de cada control en el mando táctil (SPEC 16).
 - Registro en `lib/games/registry.ts`, que activa el reproductor en `/juegos/<id>/jugar`.
 
 *Tablero de puntuaciones:*
@@ -72,9 +72,11 @@ export type <Id>Action = "<acción>" | "<acción>";
 export const <idCamel>: GameModule<<Id>Action>; // skins: <ID>_SKINS (skins.ts)
 \`\`\`
 
-| Acción | Tecla (`code`) | `keyLabel` | `label` | `touchLabel` |
-| --- | --- | --- | --- | --- |
-| `<acción>` | `<ArrowLeft>` | <←> | <MOVER IZQUIERDA> | <◀> |
+| Acción | Tecla (`code`) | `keyLabel` | `label` | `touchLabel` | `touch` |
+| --- | --- | --- | --- | --- | --- |
+| `<acción>` | `<ArrowLeft>` | <←> | <MOVER IZQUIERDA> | <◀> | `<{ dpad: "left" }>` |
+
+<Si necesita diagonales en la cruceta: `dpadDiagonals: true` y por qué.>
 
 ### Estadísticas del HUD
 
@@ -179,7 +181,7 @@ Los pasos van marcados con su bloque. Los dos bloques son obligatorios.
 
 **Móvil** (fijos)
 
-- [ ] Con emulación táctil aparecen <N> botones bajo el CRT. Con ratón no aparecen.
+- [ ] Con emulación táctil, al empezar aparece el mando sobre la pantalla: la cruceta con <brazos activos> y <brazos apagados> apagados, y el rombo con <botones y huecos>. En `ready` y en pausa no está. Con ratón no aparece.
 - [ ] <Combinación táctil necesaria, p. ej. mover y disparar a la vez.>
 - [ ] A 375 px no hay desplazamiento horizontal y el CRT mantiene la proporción 4:3.
 

@@ -1,6 +1,6 @@
 # Integración de un juego en Arcade Vault
 
-Reglas que toda spec generada por `/add-game` debe respetar. Salen de la SPEC 05 (reproductor y contrato), la SPEC 06 (catálogo, puntuaciones y leaderboard), la SPEC 11 (skins) y del código actual. Si el código ha cambiado desde que se escribió este archivo, manda el código: compruébalo antes de citarlo en la spec.
+Reglas que toda spec generada por `/add-game` debe respetar. Salen de la SPEC 05 (reproductor y contrato), la SPEC 06 (catálogo, puntuaciones y leaderboard), la SPEC 11 (skins), la SPEC 16 (mando táctil) y del código actual. Si el código ha cambiado desde que se escribió este archivo, manda el código: compruébalo antes de citarlo en la spec.
 
 ---
 
@@ -8,9 +8,9 @@ Reglas que toda spec generada por `/add-game` debe respetar. Salen de la SPEC 05
 
 | Pieza | Dónde | Qué hace por el juego nuevo |
 | --- | --- | --- |
-| Reproductor | `components/player/game-player.tsx` | HUD (jugador, puntuación, vidas, nivel), CRT, pantalla de inicio con los controles y el selector de skins (ASPECTO), pausa con P, pausa automática al cambiar de pestaña o perder el foco, FIN y SALIR. |
+| Reproductor | `components/player/game-player.tsx` | HUD (jugador, puntuación, vidas, nivel, skin), CRT, pantalla de inicio con los controles y el selector de skins (ASPECTO), pausa con P, pausa automática al cambiar de pestaña o perder el foco, FIN y SALIR. |
 | Skins | `components/player/skin-picker.tsx`, `use-game-skin.ts`, `lib/games/skin-storage.ts` | Selector en la pantalla de inicio y guardado por juego en `localStorage` (`av_skin:<gameId>`). El juego solo pone sus paletas y `setSkin` (ver «Skins»). |
-| Controles táctiles | `components/player/touch-controls.tsx` | Un botón por cada `GameControl`, solo con `(pointer: coarse)`. |
+| Mando táctil | `components/player/touch-controls.tsx` | SPEC 16: cruceta a la izquierda y rombo de botones a la derecha, superpuestos en la pantalla del CRT, solo con `(pointer: coarse)` y solo en `playing`. Cada `GameControl` va donde dice su `touch`. |
 | Modal de fin | `components/player/game-over-modal.tsx` | Nombre, GUARDAR PUNTUACIÓN, JUGAR DE NUEVO y VOLVER AL VAULT. Guarda la puntuación que muestra el HUD. |
 | Guardado | `app/juegos/[id]/jugar/actions.ts` (`saveScore`) | Valida con `scoreSchema` y **solo acepta ids que estén en el registro**. Inserta en `public.scores`. |
 | Ruta | `app/juegos/[id]/jugar/page.tsx` | Muestra `GamePlayer` si el id está en el registro y `ComingSoon` si no. |
@@ -27,6 +27,7 @@ Consecuencia: **un juego queda integrado con su leaderboard cuando (1) su id exi
 interface GameModule<Action extends string = string> {
   controls: GameControl<Action>[];
   pointer?: GamePointer; // opcional (SPEC 08): el juego lee el puntero sobre el CRT
+  dpadDiagonals?: boolean; // opcional (SPEC 16): en sus esquinas la cruceta pulsa los dos brazos
   skins: GameSkins;      // SPEC 11: id → nombre en pantalla; clasico, neon y retro obligatorios
   create(canvas: HTMLCanvasElement, callbacks: GameCallbacks): GameEngine<Action>;
 }
@@ -44,7 +45,8 @@ interface GameCallbacks {
   onStats(stats: { score: number; lives: number; level: number }): void; // solo cuando cambia algo
   onGameOver(finalScore: number): void;                                  // una vez por partida
 }
-interface GameControl<Action> { action; code /* KeyboardEvent.code */; keyLabel; label; touchLabel }
+interface GameControl<Action> { action; code /* KeyboardEvent.code */; keyLabel; label; touchLabel; touch /* SPEC 16, obligatorio */ }
+type TouchPlace = { dpad: "up" | "down" | "left" | "right" } | { button: "bottom" | "right" | "left" | "top" };
 interface GamePointer { keyLabel /* "RATÓN" */; touchLabel /* "DEDO" */; label /* "MOVER PALA" */ }
 ```
 
@@ -96,7 +98,7 @@ Por defecto **se adapta el juego**, no el contrato. Casos habituales:
 | Tiene un tablero que no es 4:3 (Tetris de 300×600) | Centrar el tablero en 800×600, escalado si hace falta, con paneles laterales dibujados en el canvas (siguiente pieza, líneas). Mantener la cuadrícula original (10×20). |
 | No tiene vidas | `lives: 1` durante la partida y `0` al terminar, salvo que el usuario elija otra cosa. |
 | No tiene niveles | `level: 1` fijo. |
-| Usa el ratón | Traducirlo a acciones de teclado y botones táctiles (por ejemplo, mover la paleta con ← →). Si la posición del ratón es esencial, declarar `pointer` e implementar `setPointer` (SPEC 08). |
+| Usa el ratón | Traducirlo a acciones de teclado y del mando táctil (por ejemplo, mover la paleta con ← →). Si la posición del ratón es esencial, declarar `pointer` e implementar `setPointer` (SPEC 08). |
 | Pausa con P o Escape | Se elimina: pausa el reproductor con P. |
 | Tiene pantalla de victoria | Llamar a `onGameOver(score)`; el modal muestra la puntuación. |
 | Usa sonido | Fuera de alcance (SPEC 05). |
@@ -110,9 +112,12 @@ Por defecto **se adapta el juego**, no el contrato. Casos habituales:
 
 ## Controles
 
-- Tabla en la spec: `action` | `code` | `keyLabel` | `label` | `touchLabel`. Las etiquetas van en mayúsculas y en español («ROTAR», «DISPARAR»).
+- Tabla en la spec: `action` | `code` | `keyLabel` | `label` | `touchLabel` | `touch`. Las etiquetas van en mayúsculas y en español («ROTAR», «DISPARAR»).
 - `code` es `KeyboardEvent.code` (`ArrowLeft`, `Space`, `KeyZ`…). Nunca `KeyP`.
-- Si el juego tiene más de 5 acciones, comprobar que los botones táctiles caben a 375 px o agrupar acciones.
+- Lugar en el mando táctil (`touch`, SPEC 16, obligatorio): las direcciones van a la cruceta (`{ dpad: "left" }`) y el resto al rombo (`{ button: "bottom" }`). Cada lugar lo usa un solo control, así que caben como mucho 4 brazos y 4 botones; si hay más acciones, agruparlas. En el rombo, `bottom` es la acción principal, luego `right`, `left` y `top`. Los brazos sin acción salen apagados y los huecos del rombo sin acción no se dibujan.
+- El `touchLabel` de un control de la cruceta es la flecha de su brazo (◀ ▶ ▲ ▼), para que la lista de la pantalla de inicio coincida con el mando.
+- `dpadDiagonals: true` solo si el juego necesita dos direcciones a la vez con un pulgar (rotar y propulsar en ASTEROIDES). Sin él, la cruceta pulsa solo el brazo dominante: en un juego de giros absolutos, como SERPENTINA, una diagonal encolaría dos giros.
+- Si el juego declara `pointer`, los toques que empiezan en el mando no llegan a `setPointer`. Arrastrar por el resto de la pantalla sí llega.
 - Mantener pulsado y soltar se comunica con `setInput`; el motor decide si una acción repite (con su propio temporizador, como el auto-repeat lateral de Tetris) o es de una pulsación.
 
 ---
@@ -224,5 +229,5 @@ Antes de preguntar, anota de la referencia:
 ## Docs y herramientas
 
 - Next.js 16.4 difiere de versiones anteriores: los pasos que usen APIs de Next citan la guía de `node_modules/next/dist/docs/` (AGENTS.md). Un juego normal no necesita APIs nuevas de Next.
-- Verificación en navegador con el MCP de Playwright, en escritorio y a 375 px, con emulación táctil para los botones.
+- Verificación en navegador con el MCP de Playwright, en escritorio y a 375 px, con emulación táctil para el mando. `(pointer: coarse)` se emula por CDP desde `browser_run_code_unsafe` (`Emulation.setTouchEmulationEnabled`) y los toques con `Input.dispatchTouchEvent` (SPEC 16).
 - No hay tests automatizados en el repo.

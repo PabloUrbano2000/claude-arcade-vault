@@ -6,11 +6,11 @@ export type { CaidaAction };
 
 export const caida: GameModule<CaidaAction> = {
   controls: [
-    { action: "left", code: "ArrowLeft", keyLabel: "←", label: "MOVER IZQUIERDA", touchLabel: "◀" },
-    { action: "right", code: "ArrowRight", keyLabel: "→", label: "MOVER DERECHA", touchLabel: "▶" },
-    { action: "rotate", code: "ArrowUp", keyLabel: "↑", label: "ROTAR", touchLabel: "⟳" },
-    { action: "down", code: "ArrowDown", keyLabel: "↓", label: "BAJAR", touchLabel: "▼" },
-    { action: "drop", code: "Space", keyLabel: "ESPACIO", label: "CAÍDA", touchLabel: "⤓" },
+    { action: "left", code: "ArrowLeft", keyLabel: "←", label: "MOVER IZQUIERDA", touchLabel: "◀", touch: { dpad: "left" } },
+    { action: "right", code: "ArrowRight", keyLabel: "→", label: "MOVER DERECHA", touchLabel: "▶", touch: { dpad: "right" } },
+    { action: "rotate", code: "ArrowUp", keyLabel: "↑", label: "ROTAR", touchLabel: "⟳", touch: { button: "bottom" } },
+    { action: "down", code: "ArrowDown", keyLabel: "↓", label: "BAJAR", touchLabel: "▼", touch: { dpad: "down" } },
+    { action: "drop", code: "Space", keyLabel: "ESPACIO", label: "CAÍDA", touchLabel: "⤓", touch: { button: "right" } },
   ],
   skins: CAIDA_SKINS,
   create: (canvas, callbacks) => new CaidaEngine(canvas, callbacks),
